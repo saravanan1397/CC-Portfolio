@@ -18318,6 +18318,34 @@ function readableAuthError(error) {
   return "Could not sign in. Please try again.";
 }
 
+async function forgotPin() {
+  const email = String(document.getElementById("authEmail")?.value || "").trim();
+  const errorMessage = document.getElementById("pinError");
+  const statusMessage = document.getElementById("portfolioLoadStatus");
+  if (!email) {
+    if (errorMessage) {
+      errorMessage.textContent = "Enter your email address first, then choose Forgot PIN.";
+      errorMessage.style.display = "block";
+    }
+    document.getElementById("authEmail")?.focus();
+    return;
+  }
+
+  try {
+    if (window.portfolioAuthReady) await window.portfolioAuthReady;
+    if (!window.portfolioAuth?.sendPasswordReset) throw new Error("Password reset is unavailable.");
+    await window.portfolioAuth.sendPasswordReset(email);
+    if (errorMessage) errorMessage.style.display = "none";
+    if (statusMessage) statusMessage.textContent = "Reset instructions sent. Check your email and follow the link to set a new PIN.";
+  } catch (error) {
+    console.error("Portfolio PIN reset failed", error);
+    if (errorMessage) {
+      errorMessage.textContent = readableAuthError(error).replace("Incorrect email or password.", "No reset email could be sent for this account.");
+      errorMessage.style.display = "block";
+    }
+  }
+}
+
 async function openAuthenticatedPortfolio() {
   try {
     await initializePortfolioApp();

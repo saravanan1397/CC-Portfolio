@@ -2008,6 +2008,23 @@ h3 {
   box-shadow: 0 14px 26px rgba(84,224,192,0.2);
 }
 
+#lockScreen .forgot-pin-button {
+  display: block;
+  margin: 14px auto 0;
+  padding: 4px 8px;
+  color: #b9d8e7;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#lockScreen .forgot-pin-button:hover {
+  color: #67e8f9;
+}
+
 #pinInput { height: 60px; border-radius: 14px; }
 
 @media (max-width: 1180px) {

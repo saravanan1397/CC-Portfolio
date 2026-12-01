@@ -283,6 +283,7 @@
     <input id="authPassword" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" />
     <button class="pin-button" type="button" onclick="checkPin()">Sign in</button>
     <button class="pin-button" type="button" onclick="createPortfolioAccount()">Create account</button>
+    <a id="forgotPinBtn" class="forgot-pin-button" href="#" onclick="event.preventDefault(); forgotPin();">Forgot PIN?</a>
     <p id="portfolioLoadStatus" role="status" aria-live="polite">Sign in with the same account on every device.</p>
     <p id="pinError">Could not sign in. Please try again.</p>
   </section>
@@ -294,7 +295,7 @@
      <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
  const firebaseConfig = {
     apiKey: "AIzaSyAeWDg6WyZQshKc1Hks_AWOVJ7I4_gWe_U",
@@ -339,6 +340,7 @@
   window.portfolioAuth = {
     signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
     createAccount: (email, password) => createUserWithEmailAndPassword(auth, email, password),
+    sendPasswordReset: (email) => sendPasswordResetEmail(auth, email),
     signOut: () => signOut(auth),
   };
   resolvePortfolioAuthReady(window.portfolioAuth);
@@ -791,8 +793,8 @@
                 </aside>
               </div>
             </div>
-          </section>
-        </div>
+  </section>
+</div>
       </main>
 
       <main id="toolsView" class="tools-view" style="display:none;">
