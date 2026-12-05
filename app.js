@@ -746,8 +746,22 @@ function cacheElements() {
     dashboardView: document.getElementById("dashboardView"),
     toolsView: document.getElementById("toolsView"),
     portfolioView: document.getElementById("portfolioView"),
+    walletView: document.getElementById("walletView"),
+    backFromWalletBtn: document.getElementById("backFromWalletBtn"),
     swipesView: document.getElementById("swipesView"),
     rpSpendsView: document.getElementById("rpSpendsView"),
+    walletCardsGrid: document.getElementById("walletCardsGrid"),
+    walletTotalPoints: document.getElementById("walletTotalPoints"),
+    walletEarnedPoints: document.getElementById("walletEarnedPoints"),
+    walletCardCount: document.getElementById("walletCardCount"),
+    walletRedemptionPoints: document.getElementById("walletRedemptionPoints"),
+    walletOpenRedemptionBtn: document.getElementById("walletOpenRedemptionBtn"),
+    walletPointsModal: document.getElementById("walletPointsModal"),
+    walletPointsModalClose: document.getElementById("walletPointsModalClose"),
+    walletPointsCancelBtn: document.getElementById("walletPointsCancelBtn"),
+    walletPointsSaveBtn: document.getElementById("walletPointsSaveBtn"),
+    walletLatestPointsInput: document.getElementById("walletLatestPointsInput"),
+    walletPointsModalCardName: document.getElementById("walletPointsModalCardName"),
     pprView: document.getElementById("pprView"),
     loungeView: document.getElementById("loungeView"),
     intlTravelView: document.getElementById("intlTravelView"),
@@ -1478,8 +1492,18 @@ document.addEventListener("keydown", (e) => {
   els.futureAnnualFee?.addEventListener("change", syncFutureFeeFromForm);
   els.futureFeeList?.addEventListener("click", removeFutureFeeDraft);
   els.openPortfolioBtn?.addEventListener("click", () => showView("portfolio"));
+  document.querySelector('[data-dashboard-nav="wallet"]')?.addEventListener("click", () => showView("wallet"));
   els.openSwipesBtn?.addEventListener("click", () => showView("swipes"));
   els.openRpSpendsBtn?.addEventListener("click", () => showView("rpSpends"));
+  els.walletOpenRedemptionBtn?.addEventListener("click", () => showView("rpSpends"));
+  els.backFromWalletBtn?.addEventListener("click", () => showView("dashboard"));
+  els.walletPointsModalClose?.addEventListener("click", closeWalletPointsModal);
+  els.walletPointsCancelBtn?.addEventListener("click", closeWalletPointsModal);
+  els.walletPointsSaveBtn?.addEventListener("click", saveWalletLatestPoints);
+  els.walletCardsGrid?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-wallet-edit-card]");
+    if (button) openWalletPointsModal(button.dataset.walletEditCard);
+  });
   els.openPprBtn?.addEventListener("click", () => showView("ppr"));
   els.openLoungeBtn?.addEventListener("click", () => showView("lounge"));
   els.openIntlTravelBtn?.addEventListener("click", () => showView("intlTravel"));
@@ -4130,6 +4154,7 @@ function showView(view) {
   if (els.dashboardView) els.dashboardView.style.display = nextView === "dashboard" ? "block" : "none";
   if (els.toolsView) els.toolsView.style.display = nextView === "tools" ? "block" : "none";
   if (els.portfolioView) els.portfolioView.style.display = nextView === "portfolio" ? "block" : "none";
+  if (els.walletView) els.walletView.style.display = nextView === "wallet" ? "block" : "none";
   if (els.swipesView) els.swipesView.style.display = nextView === "swipes" ? "block" : "none";
   if (els.rpSpendsView) els.rpSpendsView.style.display = nextView === "rpSpends" ? "block" : "none";
   if (els.pprView) els.pprView.style.display = nextView === "ppr" ? "block" : "none";
@@ -7630,7 +7655,7 @@ function initUiEnhancements() {
 }
 
 function getViews() {
-  return [els.dashboardView, els.toolsView, els.portfolioView, els.swipesView, els.rpSpendsView, els.pprView, els.statementsView, els.loungeView, els.intlTravelView, els.interestIncomeView, els.investmentsView].filter(Boolean);
+  return [els.dashboardView, els.toolsView, els.portfolioView, els.walletView, els.swipesView, els.rpSpendsView, els.pprView, els.statementsView, els.loungeView, els.intlTravelView, els.interestIncomeView, els.investmentsView].filter(Boolean);
 }
 
 function handleDashboardStudioAction(event) {
@@ -7662,6 +7687,7 @@ function syncActiveViewClasses() {
     dashboard: els.dashboardView,
     tools: els.toolsView,
     portfolio: els.portfolioView,
+    wallet: els.walletView,
     swipes: els.swipesView,
     rpSpends: els.rpSpendsView,
     ppr: els.pprView,
@@ -7698,6 +7724,7 @@ function animateActiveView(view) {
     dashboard: els.dashboardView,
     tools: els.toolsView,
     portfolio: els.portfolioView,
+    wallet: els.walletView,
     swipes: els.swipesView,
     rpSpends: els.rpSpendsView,
     ppr: els.pprView,
@@ -7789,7 +7816,7 @@ function setWidgetValueState(element, value) {
 }
 
 function normalizeViewName(view) {
-  return ["dashboard", "tools", "portfolio", "swipes", "rpSpends", "ppr", "statements", "lounge", "intlTravel", "interestIncome", "investments"].includes(view) ? view : "dashboard";
+  return ["dashboard", "tools", "portfolio", "wallet", "swipes", "rpSpends", "ppr", "statements", "lounge", "intlTravel", "interestIncome", "investments"].includes(view) ? view : "dashboard";
 }
 
 function renderToolsSearchResults() {
@@ -13570,7 +13597,7 @@ function render() {
   // These synchronizations walk every card and activity record. Run them when
   // the visible widget depends on those totals, while save handlers continue
   // to synchronize immediately after a related data change.
-  const needsPointSync = ["dashboard", "portfolio", "rpSpends", "ppr"].includes(activeView);
+  const needsPointSync = ["dashboard", "portfolio", "wallet", "rpSpends", "ppr"].includes(activeView);
   const needsLoungeSync = ["dashboard", "portfolio", "lounge"].includes(activeView);
   renderDerivedCache = null;
   if (needsPointSync) syncRpRedeemedBenefitsFromSpends();
@@ -13734,6 +13761,9 @@ function renderVisibleView(view = state.currentView, includeDropdowns = false) {
         renderCards();
         renderCategories();
         break;
+      case "wallet":
+        renderWallet();
+        break;
       case "swipes":
         renderSwipes();
         break;
@@ -13827,6 +13857,62 @@ function populateStatementsInlineCardOptions() {
     select.add(new Option(formatCardName(card), card.id));
   });
   if ([...select.options].some((option) => option.value === current)) select.value = current;
+}
+
+function renderWallet() {
+  if (!els.walletCardsGrid) return;
+  const cards = Array.isArray(state.cards) ? state.cards : [];
+  const rows = cards.map((card) => {
+    const total = Math.max(0, Math.round(getCardUnredeemedPoints(card)));
+    const earned = Math.max(0, Math.round(getCardPointAllocation(card).normalRemainingPoints || total));
+    return { card, total, earned };
+  });
+  const totalPoints = rows.reduce((sum, row) => sum + row.total, 0);
+  const earnedPoints = rows.reduce((sum, row) => sum + row.earned, 0);
+  if (els.walletTotalPoints) els.walletTotalPoints.textContent = formatPoints(totalPoints);
+  if (els.walletEarnedPoints) els.walletEarnedPoints.textContent = formatPoints(earnedPoints);
+  if (els.walletCardCount) els.walletCardCount.textContent = String(rows.length);
+  if (els.walletRedemptionPoints) els.walletRedemptionPoints.textContent = formatPoints(totalPoints);
+  els.walletCardsGrid.innerHTML = rows.length ? rows.map(({ card, total, earned }) => `
+    <article class="wallet-card-item">
+      <div class="wallet-card-image" aria-hidden="true">${escapeHtml(formatCardName(card))}</div>
+      <div class="wallet-card-body"><span class="wallet-card-issuer">${escapeHtml(card.issuer || "Card")}</span><h3>${escapeHtml(formatCardName(card))}</h3><div class="wallet-card-points" data-wallet-edit-card="${escapeAttribute(card.id)}" tabindex="0" role="button" title="Edit latest points">${formatPoints(total)}</div><div class="wallet-card-earned">Earned points <strong>${formatPoints(earned)}</strong></div><button type="button" class="ghost-button" data-wallet-edit-card="${escapeAttribute(card.id)}">Edit latest points</button></div>
+    </article>`).join("") : `<p class="wallet-empty">No cards found in Card Portfolio.</p>`;
+}
+
+let walletEditingCardId = "";
+
+function openWalletPointsModal(cardId) {
+  const card = getCardById(cardId);
+  if (!card || !els.walletPointsModal) return;
+  walletEditingCardId = cardId;
+  if (els.walletPointsModalCardName) els.walletPointsModalCardName.textContent = formatCardName(card);
+  if (els.walletLatestPointsInput) els.walletLatestPointsInput.value = String(Math.round(getCardUnredeemedPoints(card)));
+  els.walletPointsModal.style.display = "flex";
+  els.walletLatestPointsInput?.focus();
+}
+
+function closeWalletPointsModal() {
+  walletEditingCardId = "";
+  if (els.walletPointsModal) els.walletPointsModal.style.display = "none";
+}
+
+async function saveWalletLatestPoints() {
+  const card = getCardById(walletEditingCardId);
+  const target = Math.max(0, Math.round(toNumber(els.walletLatestPointsInput?.value)));
+  if (!card) return;
+  const source = getUnredeemedPointsSourceRecord(card.id);
+  if (source) {
+    const consumed = getUnredeemedSourceConsumedPoints(card.id, source.id);
+    source.points = target + consumed;
+  } else {
+    state.rpSpends.push(normalizeRpSpend({ id: createId(), cardId: card.id, points: target, redeemedPoints: 0, pointsValue: 0, productName: "Unredeemed", purchasedFrom: "Unredeemed", unredeemedPointsRecord: true, unredeemedBalanceInitialized: true, redemptionModel: "split-v2", createdAt: new Date().toISOString() }));
+  }
+  syncRpRedeemedBenefitsFromSpends();
+  closeWalletPointsModal();
+  await saveState();
+  render();
+  showToast("Latest points saved.");
 }
 
 function renderSummary() {
@@ -17928,7 +18014,7 @@ function getViewTitle(view) {
     case "swipes":
       return "Swipes";
     case "rpSpends":
-      return "Reward Points";
+      return "Redemption";
     case "ppr":
       return "Partner Program Rewards";
     case "statements":
