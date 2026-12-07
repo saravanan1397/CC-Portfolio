@@ -12047,12 +12047,6 @@ async function savePurchasedPointsFromModal() {
 function renderRpSpends() {
   if (!els.rpSpendsTable) return;
 
-  const rpRenderTotals = getRpPointsUsageTotals();
-  const rpRenderRedeemed = document.getElementById("rpRenderRedeemed");
-  const rpRenderUnredeemed = document.getElementById("rpRenderUnredeemed");
-  if (rpRenderRedeemed) rpRenderRedeemed.textContent = formatPoints(rpRenderTotals.spent);
-  if (rpRenderUnredeemed) rpRenderUnredeemed.textContent = formatPoints(rpRenderTotals.notSpent);
-
   updateRpPaidValue();
   if (els.rpSpendUnredeemedOnly) {
     els.rpSpendUnredeemedOnly.value = state.rpSpendUnredeemedOnly ? "unredeemed" : "all";
