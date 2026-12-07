@@ -746,23 +746,8 @@ function cacheElements() {
     dashboardView: document.getElementById("dashboardView"),
     toolsView: document.getElementById("toolsView"),
     portfolioView: document.getElementById("portfolioView"),
-    walletView: document.getElementById("walletView"),
-    backFromWalletBtn: document.getElementById("backFromWalletBtn"),
-    walletAddPurchasedPointsBtn: document.getElementById("walletAddPurchasedPointsBtn"),
     swipesView: document.getElementById("swipesView"),
     rpSpendsView: document.getElementById("rpSpendsView"),
-    walletCardsGrid: document.getElementById("walletCardsGrid"),
-    walletTotalPoints: document.getElementById("walletTotalPoints"),
-    walletEarnedPoints: document.getElementById("walletEarnedPoints"),
-    walletCardCount: document.getElementById("walletCardCount"),
-    walletRedemptionPoints: document.getElementById("walletRedemptionPoints"),
-    walletOpenRedemptionBtn: document.getElementById("walletOpenRedemptionBtn"),
-    walletPointsModal: document.getElementById("walletPointsModal"),
-    walletPointsModalClose: document.getElementById("walletPointsModalClose"),
-    walletPointsCancelBtn: document.getElementById("walletPointsCancelBtn"),
-    walletPointsSaveBtn: document.getElementById("walletPointsSaveBtn"),
-    walletLatestPointsInput: document.getElementById("walletLatestPointsInput"),
-    walletPointsModalCardName: document.getElementById("walletPointsModalCardName"),
     pprView: document.getElementById("pprView"),
     loungeView: document.getElementById("loungeView"),
     intlTravelView: document.getElementById("intlTravelView"),
@@ -1493,22 +1478,8 @@ document.addEventListener("keydown", (e) => {
   els.futureAnnualFee?.addEventListener("change", syncFutureFeeFromForm);
   els.futureFeeList?.addEventListener("click", removeFutureFeeDraft);
   els.openPortfolioBtn?.addEventListener("click", () => showView("portfolio"));
-  document.querySelector('[data-dashboard-nav="wallet"]')?.addEventListener("click", () => showView("wallet"));
   els.openSwipesBtn?.addEventListener("click", () => showView("swipes"));
   els.openRpSpendsBtn?.addEventListener("click", () => showView("rpSpends"));
-  els.walletOpenRedemptionBtn?.addEventListener("click", () => showView("rpSpends"));
-  els.backFromWalletBtn?.addEventListener("click", () => showView("dashboard"));
-  els.walletAddPurchasedPointsBtn?.addEventListener("click", () => openPurchasedPointsModal());
-  els.walletPointsModalClose?.addEventListener("click", closeWalletPointsModal);
-  els.walletPointsCancelBtn?.addEventListener("click", closeWalletPointsModal);
-  els.walletPointsSaveBtn?.addEventListener("click", saveWalletLatestPoints);
-  els.walletCardsGrid?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-wallet-edit-card]");
-    if (button) openWalletPointsModal(button.dataset.walletEditCard);
-  });
-  els.buyRpPointsBtn?.addEventListener("click", () => {
-    openPurchasedPointsModal();
-  });
   els.openPprBtn?.addEventListener("click", () => showView("ppr"));
   els.openLoungeBtn?.addEventListener("click", () => showView("lounge"));
   els.openIntlTravelBtn?.addEventListener("click", () => showView("intlTravel"));
@@ -1753,6 +1724,8 @@ document.addEventListener("keydown", (e) => {
       ratio: els.rpPartnerTransferRatio?.value || "",
       originatingCardId: els.rpOriginatingCardId?.value || "",
       welcomeRedeemedPoints: els.rpWelcomePointsToRedeem?.value || 0,
+      nonEarnedPointSourceId: els.rpUseWelcomePoints?.value || "",
+      nonEarnedRedeemedPoints: els.rpWelcomePointsToRedeem?.value || 0,
       earnedRedeemedPoints: els.rpEarnedPointsToRedeem?.value || 0,
     });
 
@@ -1773,7 +1746,11 @@ document.addEventListener("keydown", (e) => {
     }
     setRpPointAllocationValues({
       cardId: result.originatingCardId,
+      nonEarnedPointSourceId: result.nonEarnedPointSourceId,
+      nonEarnedPoints: result.nonEarnedRedeemedPoints,
       welcomePoints: result.welcomeRedeemedPoints,
+      milestonePoints: result.milestoneRedeemedPoints,
+      otherPoints: result.otherRedeemedPoints,
       earnedPoints: result.earnedRedeemedPoints,
     });
     populatePartnerProgramReceivedPoints();
@@ -1792,6 +1769,9 @@ document.addEventListener("keydown", (e) => {
     if (document.body.classList.contains("rp-entry-open")) {
       requestAnimationFrame(() => els.rpCardSelect?.focus());
     }
+  });
+  els.buyRpPointsBtn?.addEventListener("click", () => {
+    openPurchasedPointsModal();
   });
   els.closePurchasedPointsModal?.addEventListener("click", closePurchasedPointsModal);
   els.cancelPurchasedPoints?.addEventListener("click", closePurchasedPointsModal);
@@ -2973,6 +2953,10 @@ function normalizeRpSpend(spend) {
   const earnedRedeemedPoints = pointAllocationExplicit
     ? Math.max(0, toNumber(spend.earnedRedeemedPoints ?? spend.normalRedeemedPoints))
     : 0;
+  const nonEarnedPointSourceId = String(spend.nonEarnedPointSourceId || "").trim();
+  const nonEarnedRedeemedPoints = pointAllocationExplicit
+    ? Math.max(0, toNumber(spend.nonEarnedRedeemedPoints))
+    : 0;
   const hasPointsReceivedField = Object.prototype.hasOwnProperty.call(spend, "pointsReceived")
     || Object.prototype.hasOwnProperty.call(spend, "neucoinsPointsReceived");
   const normalizedPointsReceived = toNumber(spend.pointsReceived ?? spend.neucoinsPointsReceived);
@@ -3041,6 +3025,9 @@ function normalizeRpSpend(spend) {
     pointAllocationMode: pointAllocationExplicit ? "explicit-v1" : "legacy-welcome-first",
     welcomeRedeemedPoints,
     earnedRedeemedPoints,
+    nonEarnedPointSourceId,
+    nonEarnedRedeemedPoints,
+    milestoneRedeemedPoints: pointAllocationExplicit ? Math.max(0, toNumber(spend.milestoneRedeemedPoints)) : 0,
     unredeemedPointsRecord: isExplicitUnredeemedRecord,
     unredeemedBalanceInitialized: spend.unredeemedBalanceInitialized === true,
     redemptionModel: "split-v2",
@@ -3427,6 +3414,25 @@ function getExplicitRpPointAllocation(rpSpend, redemptionPoints = getRpSpendRede
   const totalPoints = Math.max(0, toNumber(redemptionPoints));
   if (!hasExplicitRpPointAllocation(rpSpend)) return null;
 
+  const sourceId = String(rpSpend.nonEarnedPointSourceId || "").trim();
+  const selectedNonEarnedPoints = Math.min(
+    totalPoints,
+    Math.max(0, toNumber(rpSpend.nonEarnedRedeemedPoints))
+  );
+  if (sourceId) {
+    return {
+      nonEarnedPointSourceId: sourceId,
+      nonEarnedPoints: selectedNonEarnedPoints,
+      welcomePoints: sourceId === "welcome" ? selectedNonEarnedPoints : 0,
+      milestonePoints: sourceId === "milestone" ? selectedNonEarnedPoints : 0,
+      otherPoints: sourceId !== "welcome" && sourceId !== "milestone" ? selectedNonEarnedPoints : 0,
+      earnedPoints: Math.min(
+        Math.max(0, totalPoints - selectedNonEarnedPoints),
+        Math.max(0, toNumber(rpSpend.earnedRedeemedPoints ?? rpSpend.normalRedeemedPoints))
+      ),
+    };
+  }
+
   const welcomePoints = Math.min(
     totalPoints,
     Math.max(0, toNumber(rpSpend.welcomeRedeemedPoints))
@@ -3436,7 +3442,23 @@ function getExplicitRpPointAllocation(rpSpend, redemptionPoints = getRpSpendRede
     Math.max(0, toNumber(rpSpend.earnedRedeemedPoints ?? rpSpend.normalRedeemedPoints))
   );
 
-  return { welcomePoints, earnedPoints };
+  return { welcomePoints, milestonePoints: 0, otherPoints: 0, nonEarnedPointSourceId: "", nonEarnedPoints: welcomePoints, earnedPoints };
+}
+
+function getOtherNonEarnedPointSources(card) {
+  const excludedTypes = new Set([
+    welcomeBenefitPointsType, "Milestone Points", "Unredeemed Points", "Points Redeemed",
+  ]);
+  return (card?.benefits || [])
+    .filter((benefit) => isPointBenefit(benefit)
+      && !excludedTypes.has(benefit?.type)
+      && !isRpRedeemedAutoBenefit(benefit))
+    .map((benefit, index) => ({
+      id: `other:${String(benefit.id || `${index}-${benefit.type || "points"}`)}`,
+      label: String(benefit.label || benefit.type || "Other Points"),
+      typeName: String(benefit.type || "Other Points"),
+      points: Math.max(0, toNumber(benefit.amount)),
+    }));
 }
 
 function getRpSpendEarnedPointDebitForBaseline(rpSpend) {
@@ -3462,6 +3484,8 @@ function getCardPointAllocation(card) {
   const milestonePoints = (card?.benefits || [])
     .filter((benefit) => benefit?.type === "Milestone Points" && isPointBenefit(benefit) && !isRpRedeemedAutoBenefit(benefit))
     .reduce((sum, benefit) => sum + getMilestoneBenefitPoints(benefit), 0);
+  const otherPointSources = getOtherNonEarnedPointSources(card);
+  const otherPointsBySource = new Map(otherPointSources.map((source) => [source.id, source.points]));
   const normalPoints = getCardNormalPointsBaseline(card);
   const rows = getCardRedemptionRows(card?.id || "");
 
@@ -3469,9 +3493,11 @@ function getCardPointAllocation(card) {
   let welcomeRedeemedPoints = 0;
   let normalRedeemedPoints = 0;
   let milestoneRedeemedPoints = 0;
+  const otherRedeemedBySource = new Map();
   let welcomeRedeemedValue = 0;
   let normalRedeemedValue = 0;
   let milestoneRedeemedValue = 0;
+  const otherRedeemedValueBySource = new Map();
   const redemptionAllocations = {};
 
   rows.forEach((rpSpend) => {
@@ -3504,21 +3530,43 @@ function getCardPointAllocation(card) {
       remainingWelcomePoints -= sourcePart;
     });
 
+    let milestonePart = explicitAllocation?.milestonePoints || 0;
+    let otherPart = 0;
+    if (explicitAllocation?.otherPoints > 0) {
+      const sourceId = explicitAllocation.nonEarnedPointSourceId;
+      const priorSourceRedeemed = otherRedeemedBySource.get(sourceId) || 0;
+      otherPart = Math.min(
+        explicitAllocation.otherPoints,
+        Math.max(0, (otherPointsBySource.get(sourceId) || 0) - priorSourceRedeemed)
+      );
+      otherRedeemedBySource.set(sourceId, priorSourceRedeemed + otherPart);
+      if (redemptionPoints > 0) {
+        otherRedeemedValueBySource.set(sourceId, (otherRedeemedValueBySource.get(sourceId) || 0)
+          + redemptionValue * (otherPart / redemptionPoints));
+      }
+    }
     const requestedNormalPoints = explicitAllocation
       ? explicitAllocation.earnedPoints
       : Math.max(0, redemptionPoints - welcomePart);
     const normalPart = Math.min(requestedNormalPoints, Math.max(0, normalPoints - normalRedeemedPoints));
-    const milestonePart = Math.min(
-      Math.max(0, requestedNormalPoints - normalPart),
-      Math.max(0, milestonePoints - milestoneRedeemedPoints)
-    );
+    if (!explicitAllocation || !explicitAllocation.nonEarnedPointSourceId) {
+      milestonePart = Math.min(
+        Math.max(0, requestedNormalPoints - normalPart),
+        Math.max(0, milestonePoints - milestoneRedeemedPoints)
+      );
+    } else if (milestonePart > 0) {
+      milestonePart = Math.min(milestonePart, Math.max(0, milestonePoints - milestoneRedeemedPoints));
+    }
 
     redemptionAllocations[rpSpend.id] = {
       welcomePoints: welcomePart,
-      earnedPoints: normalPart + milestonePart,
+      earnedPoints: normalPart,
       normalPoints: normalPart,
       milestonePoints: milestonePart,
-      totalPoints: welcomePart + normalPart + milestonePart,
+      otherPoints: otherPart,
+      nonEarnedPoints: welcomePart + milestonePart + otherPart,
+      nonEarnedPointSourceId: explicitAllocation?.nonEarnedPointSourceId || "",
+      totalPoints: welcomePart + normalPart + milestonePart + otherPart,
       explicit: Boolean(explicitAllocation),
     };
 
@@ -3534,13 +3582,18 @@ function getCardPointAllocation(card) {
       // unmatched remainder to the regular earned-points source.
       normalRedeemedValue += redemptionValue
         - (redemptionValue * (welcomePart / redemptionPoints))
-        - (redemptionValue * (milestonePart / redemptionPoints));
+        - (redemptionValue * (milestonePart / redemptionPoints))
+        - (redemptionValue * (otherPart / redemptionPoints));
     }
   });
 
   const welcomeRemainingPoints = Math.max(0, welcomePoints - welcomeRedeemedPoints);
   const normalRemainingPoints = Math.max(0, normalPoints - normalRedeemedPoints);
   const milestoneRemainingPoints = Math.max(0, milestonePoints - milestoneRedeemedPoints);
+  const otherRemainingBySource = Object.fromEntries(otherPointSources.map((source) => [
+    source.id,
+    Math.max(0, source.points - (otherRedeemedBySource.get(source.id) || 0)),
+  ]));
   const welcomeRemainingValue = Math.max(0, welcomeValue - welcomeRedeemedValue);
 
   const allocation = {
@@ -3554,14 +3607,20 @@ function getCardPointAllocation(card) {
     milestoneRedeemedPoints,
     milestoneRedeemedValue,
     milestoneRemainingPoints,
+    otherPointSources,
+    otherRedeemedBySource: Object.fromEntries(otherRedeemedBySource),
+    otherRemainingBySource,
+    otherRedeemedValueBySource: Object.fromEntries(otherRedeemedValueBySource),
     normalPoints,
     normalRedeemedPoints,
     normalRedeemedValue,
     normalRemainingPoints,
     redemptionAllocations,
-    redeemedPoints: welcomeRedeemedPoints + normalRedeemedPoints + milestoneRedeemedPoints,
+    redeemedPoints: welcomeRedeemedPoints + normalRedeemedPoints + milestoneRedeemedPoints
+      + [...otherRedeemedBySource.values()].reduce((sum, points) => sum + points, 0),
     redeemedValue: welcomeRedeemedValue + normalRedeemedValue + milestoneRedeemedValue,
-    totalUnredeemedPoints: welcomeRemainingPoints + normalRemainingPoints + milestoneRemainingPoints,
+    totalUnredeemedPoints: welcomeRemainingPoints + normalRemainingPoints + milestoneRemainingPoints
+      + Object.values(otherRemainingBySource).reduce((sum, points) => sum + points, 0),
   };
 
   if (cache && cardId) cache.set(cardId, allocation);
@@ -4156,7 +4215,6 @@ function showView(view) {
   if (els.dashboardView) els.dashboardView.style.display = nextView === "dashboard" ? "block" : "none";
   if (els.toolsView) els.toolsView.style.display = nextView === "tools" ? "block" : "none";
   if (els.portfolioView) els.portfolioView.style.display = nextView === "portfolio" ? "block" : "none";
-  if (els.walletView) els.walletView.style.display = nextView === "wallet" ? "block" : "none";
   if (els.swipesView) els.swipesView.style.display = nextView === "swipes" ? "block" : "none";
   if (els.rpSpendsView) els.rpSpendsView.style.display = nextView === "rpSpends" ? "block" : "none";
   if (els.pprView) els.pprView.style.display = nextView === "ppr" ? "block" : "none";
@@ -7657,7 +7715,7 @@ function initUiEnhancements() {
 }
 
 function getViews() {
-  return [els.dashboardView, els.toolsView, els.portfolioView, els.walletView, els.swipesView, els.rpSpendsView, els.pprView, els.statementsView, els.loungeView, els.intlTravelView, els.interestIncomeView, els.investmentsView].filter(Boolean);
+  return [els.dashboardView, els.toolsView, els.portfolioView, els.swipesView, els.rpSpendsView, els.pprView, els.statementsView, els.loungeView, els.intlTravelView, els.interestIncomeView, els.investmentsView].filter(Boolean);
 }
 
 function handleDashboardStudioAction(event) {
@@ -7689,7 +7747,6 @@ function syncActiveViewClasses() {
     dashboard: els.dashboardView,
     tools: els.toolsView,
     portfolio: els.portfolioView,
-    wallet: els.walletView,
     swipes: els.swipesView,
     rpSpends: els.rpSpendsView,
     ppr: els.pprView,
@@ -7726,7 +7783,6 @@ function animateActiveView(view) {
     dashboard: els.dashboardView,
     tools: els.toolsView,
     portfolio: els.portfolioView,
-    wallet: els.walletView,
     swipes: els.swipesView,
     rpSpends: els.rpSpendsView,
     ppr: els.pprView,
@@ -7818,7 +7874,7 @@ function setWidgetValueState(element, value) {
 }
 
 function normalizeViewName(view) {
-  return ["dashboard", "tools", "portfolio", "wallet", "swipes", "rpSpends", "ppr", "statements", "lounge", "intlTravel", "interestIncome", "investments"].includes(view) ? view : "dashboard";
+  return ["dashboard", "tools", "portfolio", "swipes", "rpSpends", "ppr", "statements", "lounge", "intlTravel", "interestIncome", "investments"].includes(view) ? view : "dashboard";
 }
 
 function renderToolsSearchResults() {
@@ -9279,8 +9335,11 @@ function getRpSpendCardAllocation(rpSpend, card) {
       welcomePoints: explicitAllocation.welcomePoints,
       earnedPoints: explicitAllocation.earnedPoints,
       normalPoints: explicitAllocation.earnedPoints,
-      milestonePoints: 0,
-      totalPoints: explicitAllocation.welcomePoints + explicitAllocation.earnedPoints,
+      milestonePoints: explicitAllocation.milestonePoints || 0,
+      otherPoints: explicitAllocation.otherPoints || 0,
+      nonEarnedPointSourceId: explicitAllocation.nonEarnedPointSourceId || "",
+      totalPoints: explicitAllocation.welcomePoints + (explicitAllocation.milestonePoints || 0)
+        + (explicitAllocation.otherPoints || 0) + explicitAllocation.earnedPoints,
     };
   }
 
@@ -9296,29 +9355,61 @@ function getRpPointSourceAvailability(card, rpSpend = getEditingRpSpend()) {
   const earnedPoints = allocation.normalRemainingPoints + priorAllocation.normalPoints;
   const milestonePoints = allocation.milestoneRemainingPoints + priorAllocation.milestonePoints;
   const earnedRedeemablePoints = earnedPoints + milestonePoints;
+  const otherPointSources = (allocation.otherPointSources || []).map((source) => ({
+    ...source,
+    points: (allocation.otherRemainingBySource?.[source.id] || 0)
+      + (priorAllocation.nonEarnedPointSourceId === source.id ? priorAllocation.otherPoints || 0 : 0),
+  }));
   return {
+    hasWelcomeSource: (card?.benefits || []).some((benefit) => benefit?.type === welcomeBenefitPointsType),
+    hasMilestoneSource: (card?.benefits || []).some((benefit) => benefit?.type === "Milestone Points" && isPointBenefit(benefit)),
     welcomePoints,
     earnedPoints,
     milestonePoints,
     earnedRedeemablePoints,
-    totalPoints: welcomePoints + earnedRedeemablePoints,
+    otherPointSources,
+    totalPoints: welcomePoints + earnedRedeemablePoints
+      + otherPointSources.reduce((sum, source) => sum + source.points, 0),
   };
 }
 
+function buildNonEarnedPointSourceOptions(card, availability, selectedId = "") {
+  const options = ['<option value="">Select a non-earned point type (optional)</option>'];
+  if (availability.hasWelcomeSource) options.push(`<option value="welcome"${selectedId === "welcome" ? " selected" : ""}>Welcome Benefits (${escapeHtml(formatPoints(availability.welcomePoints))})</option>`);
+  if (availability.hasMilestoneSource) options.push(`<option value="milestone"${selectedId === "milestone" ? " selected" : ""}>Milestone Points (${escapeHtml(formatPoints(availability.milestonePoints))})</option>`);
+  (availability.otherPointSources || []).forEach((source) => {
+    options.push(`<option value="${escapeAttribute(source.id)}"${selectedId === source.id ? " selected" : ""}>${escapeHtml(source.label)} (${escapeHtml(formatPoints(source.points))})</option>`);
+  });
+  return options.join("");
+}
+
 function getRpPointAllocationFormValues() {
-  const useWelcome = els.rpUseWelcomePoints?.value === "yes";
-  const welcomePoints = useWelcome ? Math.max(0, toNumber(els.rpWelcomePointsToRedeem?.value)) : 0;
+  const nonEarnedPointSourceId = String(els.rpUseWelcomePoints?.value || "").trim();
+  const nonEarnedPoints = nonEarnedPointSourceId ? Math.max(0, toNumber(els.rpWelcomePointsToRedeem?.value)) : 0;
+  const welcomePoints = nonEarnedPointSourceId === "welcome" ? nonEarnedPoints : 0;
+  const milestonePoints = nonEarnedPointSourceId === "milestone" ? nonEarnedPoints : 0;
+  const otherPoints = nonEarnedPointSourceId.startsWith("other:") ? nonEarnedPoints : 0;
   const earnedPoints = Math.max(0, toNumber(els.rpEarnedPointsToRedeem?.value));
   return {
+    nonEarnedPointSourceId,
+    nonEarnedPoints,
     welcomePoints,
+    milestonePoints,
+    otherPoints,
     earnedPoints,
-    totalPoints: welcomePoints + earnedPoints,
+    totalPoints: nonEarnedPoints + earnedPoints,
   };
 }
 
 function syncRpPointAllocationTotal() {
   if (els.rpPointAllocationPanel?.dataset.active !== "true") return;
   const values = getRpPointAllocationFormValues();
+  const sourceCard = getRpPointSourceCard();
+  const sourceAvailability = sourceCard ? getRpPointSourceAvailability(sourceCard) : null;
+  const selectedAvailable = sourceAvailability?.otherPointSources?.find((source) => source.id === values.nonEarnedPointSourceId)?.points
+    ?? (values.nonEarnedPointSourceId === "welcome" ? sourceAvailability?.welcomePoints
+      : values.nonEarnedPointSourceId === "milestone" ? sourceAvailability?.milestonePoints : 0);
+  if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.max = String(selectedAvailable || 0);
   if (els.rpPoints) els.rpPoints.value = values.totalPoints > 0 ? String(values.totalPoints) : "";
   if (els.rpRedeemedPoints) els.rpRedeemedPoints.value = values.totalPoints > 0 ? String(values.totalPoints) : "";
   if (els.rpPointAllocationTotal) els.rpPointAllocationTotal.textContent = formatPoints(values.totalPoints);
@@ -9327,10 +9418,16 @@ function syncRpPointAllocationTotal() {
 }
 
 function handleRpWelcomeChoiceChange() {
-  const useWelcome = els.rpUseWelcomePoints?.value === "yes";
+  const useNonEarned = Boolean(els.rpUseWelcomePoints?.value);
   if (els.rpWelcomePointsToRedeem) {
-    els.rpWelcomePointsToRedeem.disabled = !useWelcome;
-    if (!useWelcome) els.rpWelcomePointsToRedeem.value = "0";
+    els.rpWelcomePointsToRedeem.disabled = !useNonEarned;
+    if (!useNonEarned) els.rpWelcomePointsToRedeem.value = "0";
+    const label = els.rpWelcomePointsToRedeem.closest("label")?.querySelector("span");
+    if (label) {
+      const selected = els.rpUseWelcomePoints?.selectedOptions?.[0]?.textContent || "";
+      const name = selected.split(" (")[0];
+      label.textContent = name ? `${name} to redeem` : "Selected non-earned points to redeem";
+    }
   }
   syncRpPointAllocationTotal();
 }
@@ -9354,7 +9451,7 @@ function updateRpPointAllocationPanel({ resetValues = false, cardId = "" } = {})
 
   if (!shouldShow) {
     if (resetValues) {
-      if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = "no";
+      if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = "";
       if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.value = "0";
       if (els.rpEarnedPointsToRedeem) els.rpEarnedPointsToRedeem.value = "0";
     }
@@ -9366,21 +9463,34 @@ function updateRpPointAllocationPanel({ resetValues = false, cardId = "" } = {})
   if (els.rpWelcomePointsAvailable) els.rpWelcomePointsAvailable.textContent = formatPoints(availability.welcomePoints);
   if (els.rpEarnedPointsAvailable) els.rpEarnedPointsAvailable.textContent = formatPoints(availability.earnedPoints);
   if (els.rpMilestonePointsAvailable) els.rpMilestonePointsAvailable.textContent = formatPoints(availability.milestonePoints);
-  if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.max = String(availability.welcomePoints);
-  if (els.rpEarnedPointsToRedeem) els.rpEarnedPointsToRedeem.max = String(availability.earnedRedeemablePoints);
+  const selectedSourceId = els.rpUseWelcomePoints?.value || "";
+  if (els.rpUseWelcomePoints) {
+    els.rpUseWelcomePoints.innerHTML = buildNonEarnedPointSourceOptions(card, availability, selectedSourceId);
+    if (selectedSourceId && ![...els.rpUseWelcomePoints.options].some((option) => option.value === selectedSourceId)) {
+      els.rpUseWelcomePoints.value = "";
+      if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.value = "0";
+    }
+  }
+  const selectedAvailable = availability.otherPointSources?.find((source) => source.id === els.rpUseWelcomePoints?.value)?.points
+    ?? (els.rpUseWelcomePoints?.value === "welcome" ? availability.welcomePoints
+      : els.rpUseWelcomePoints?.value === "milestone" ? availability.milestonePoints : 0);
+  if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.max = String(selectedAvailable);
+  if (els.rpEarnedPointsToRedeem) els.rpEarnedPointsToRedeem.max = String(availability.earnedPoints);
 
   if (resetValues) {
-    if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = "no";
+    if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = "";
     if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.value = "0";
     if (els.rpEarnedPointsToRedeem) els.rpEarnedPointsToRedeem.value = "0";
   }
   handleRpWelcomeChoiceChange();
 }
 
-function setRpPointAllocationValues({ cardId = "", welcomePoints = 0, earnedPoints = 0 } = {}) {
+function setRpPointAllocationValues({ cardId = "", welcomePoints = 0, milestonePoints = 0, otherPoints = 0, nonEarnedPointSourceId = "", nonEarnedPoints = 0, earnedPoints = 0 } = {}) {
   updateRpPointAllocationPanel({ cardId });
-  if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = toNumber(welcomePoints) > 0 ? "yes" : "no";
-  if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.value = String(Math.max(0, toNumber(welcomePoints)));
+  const sourceId = nonEarnedPointSourceId || (toNumber(welcomePoints) > 0 ? "welcome" : toNumber(milestonePoints) > 0 ? "milestone" : "");
+  const selectedPoints = toNumber(nonEarnedPoints) || toNumber(welcomePoints) || toNumber(milestonePoints) || toNumber(otherPoints);
+  if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = sourceId;
+  if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.value = String(Math.max(0, selectedPoints));
   if (els.rpEarnedPointsToRedeem) els.rpEarnedPointsToRedeem.value = String(Math.max(0, toNumber(earnedPoints)));
   handleRpWelcomeChoiceChange();
 }
@@ -9395,6 +9505,8 @@ async function handleRpCardSelectChange(event) {
       ratio: els.rpPartnerTransferRatio?.value || "",
       originatingCardId: els.rpOriginatingCardId?.value || "",
       welcomeRedeemedPoints: 0,
+      nonEarnedPointSourceId: "",
+      nonEarnedRedeemedPoints: 0,
       earnedRedeemedPoints: 0,
     });
 
@@ -9428,7 +9540,11 @@ async function handleRpCardSelectChange(event) {
     }
     setRpPointAllocationValues({
       cardId: result.originatingCardId,
+      nonEarnedPointSourceId: result.nonEarnedPointSourceId,
+      nonEarnedPoints: result.nonEarnedRedeemedPoints,
       welcomePoints: result.welcomeRedeemedPoints,
+      milestonePoints: result.milestoneRedeemedPoints,
+      otherPoints: result.otherRedeemedPoints,
       earnedPoints: result.earnedRedeemedPoints,
     });
     populatePartnerProgramReceivedPoints();
@@ -9702,7 +9818,7 @@ function showPartnerProgramTransferPrompt(initial = {}) {
             <div class="rp-point-allocation-heading">
               <div>
                 <span>Choose the points being transferred</span>
-                <strong>Welcome Benefits or Earned Points</strong>
+                <strong>One non-earned source plus optional earned points</strong>
               </div>
               <div class="rp-point-allocation-total">
                 <span>Total being redeemed</span>
@@ -9712,18 +9828,17 @@ function showPartnerProgramTransferPrompt(initial = {}) {
             <div class="rp-point-balance-grid">
               <div><span>Welcome Benefits available</span><strong id="${welcomeAvailableId}">0 pts</strong></div>
               <div><span>Milestone Points available</span><strong id="${milestoneAvailableId}">0 pts</strong></div>
-              <div><span>Earned Points available</span><strong id="${earnedAvailableId}">0 pts</strong><small>Excludes Welcome Benefits and Milestone Points</small></div>
+              <div><span>Earned Points available</span><strong id="${earnedAvailableId}">0 pts</strong><small>Excludes all non-earned point types</small></div>
             </div>
             <div class="rp-point-source-grid">
               <label class="field">
-                <span>Redeem Welcome Benefit points?</span>
+                <span>Redeem non-earned points?</span>
                 <select id="${useWelcomeId}">
-                  <option value="no">No — use Earned Points only</option>
-                  <option value="yes">Yes — include Welcome Benefits</option>
+                  <option value="">Select a non-earned point type (optional)</option>
                 </select>
               </label>
               <label class="field">
-                <span>Welcome Benefit points to redeem</span>
+                <span>Selected non-earned points to redeem</span>
                 <input id="${welcomePointsId}" type="number" min="0" step="0.01" inputmode="decimal" value="0" disabled />
               </label>
               <label class="field">
@@ -9776,20 +9891,33 @@ function showPartnerProgramTransferPrompt(initial = {}) {
       if (!hasExistingPartner) partnerNameInput.focus();
     };
     const getPromptAllocation = () => {
-      const welcomePoints = useWelcomeSelect?.value === "yes"
-        ? Math.max(0, toNumber(welcomePointsInput?.value))
-        : 0;
+      const nonEarnedPointSourceId = String(useWelcomeSelect?.value || "").trim();
+      const nonEarnedPoints = nonEarnedPointSourceId ? Math.max(0, toNumber(welcomePointsInput?.value)) : 0;
+      const welcomePoints = nonEarnedPointSourceId === "welcome" ? nonEarnedPoints : 0;
+      const milestonePoints = nonEarnedPointSourceId === "milestone" ? nonEarnedPoints : 0;
+      const otherPoints = nonEarnedPointSourceId.startsWith("other:") ? nonEarnedPoints : 0;
       const earnedPoints = Math.max(0, toNumber(earnedPointsInput?.value));
-      return { welcomePoints, earnedPoints, totalPoints: welcomePoints + earnedPoints };
+      return { nonEarnedPointSourceId, nonEarnedPoints, welcomePoints, milestonePoints, otherPoints, earnedPoints, totalPoints: nonEarnedPoints + earnedPoints };
     };
     const syncPromptAllocation = () => {
       const allocation = getPromptAllocation();
       if (allocationTotalEl) allocationTotalEl.textContent = formatPoints(allocation.totalPoints);
       if (welcomePointsInput) {
-        const useWelcome = useWelcomeSelect?.value === "yes";
-        welcomePointsInput.disabled = !useWelcome;
-        if (!useWelcome && toNumber(welcomePointsInput.value) !== 0) welcomePointsInput.value = "0";
+        const useNonEarned = Boolean(useWelcomeSelect?.value);
+        welcomePointsInput.disabled = !useNonEarned;
+        if (!useNonEarned && toNumber(welcomePointsInput.value) !== 0) welcomePointsInput.value = "0";
+        const label = welcomePointsInput.closest("label")?.querySelector("span");
+        if (label) {
+          const selected = useWelcomeSelect?.selectedOptions?.[0]?.textContent || "";
+          label.textContent = selected ? `${selected.split(" (")[0]} to redeem` : "Selected non-earned points to redeem";
+        }
       }
+      const sourceCard = getCardById(String(originatingCardSelect?.value || "").trim());
+      const availability = sourceCard ? getRpPointSourceAvailability(sourceCard) : null;
+      const selectedAvailable = availability?.otherPointSources?.find((source) => source.id === allocation.nonEarnedPointSourceId)?.points
+        ?? (allocation.nonEarnedPointSourceId === "welcome" ? availability?.welcomePoints
+          : allocation.nonEarnedPointSourceId === "milestone" ? availability?.milestonePoints : 0);
+      if (welcomePointsInput) welcomePointsInput.max = String(selectedAvailable || 0);
     };
     const refreshInfo = ({ resetAllocation = false } = {}) => {
       updatePartnerProgramOriginInfo(originatingCardSelect, infoEl);
@@ -9802,22 +9930,35 @@ function showPartnerProgramTransferPrompt(initial = {}) {
       }
 
       const availability = getRpPointSourceAvailability(sourceCard);
+      const selectedSourceId = useWelcomeSelect?.value || "";
+      if (useWelcomeSelect) {
+        useWelcomeSelect.innerHTML = buildNonEarnedPointSourceOptions(sourceCard, availability, selectedSourceId);
+        if (selectedSourceId && ![...useWelcomeSelect.options].some((option) => option.value === selectedSourceId)) {
+          useWelcomeSelect.value = "";
+          if (welcomePointsInput) welcomePointsInput.value = "0";
+        }
+      }
       if (welcomeAvailableEl) welcomeAvailableEl.textContent = formatPoints(availability.welcomePoints);
       if (earnedAvailableEl) earnedAvailableEl.textContent = formatPoints(availability.earnedPoints);
       if (milestoneAvailableEl) milestoneAvailableEl.textContent = formatPoints(availability.milestonePoints);
-      if (welcomePointsInput) welcomePointsInput.max = String(availability.welcomePoints);
-      if (earnedPointsInput) earnedPointsInput.max = String(availability.earnedRedeemablePoints);
+      const selectedAvailable = availability.otherPointSources?.find((source) => source.id === useWelcomeSelect?.value)?.points
+        ?? (useWelcomeSelect?.value === "welcome" ? availability.welcomePoints
+          : useWelcomeSelect?.value === "milestone" ? availability.milestonePoints : 0);
+      if (welcomePointsInput) welcomePointsInput.max = String(selectedAvailable);
+      if (earnedPointsInput) earnedPointsInput.max = String(availability.earnedPoints);
 
       const cardChanged = Boolean(lastAllocationCardId && lastAllocationCardId !== sourceCardId);
       if (resetAllocation || cardChanged) {
-        if (useWelcomeSelect) useWelcomeSelect.value = "no";
+        if (useWelcomeSelect) useWelcomeSelect.value = "";
         if (welcomePointsInput) welcomePointsInput.value = "0";
         if (earnedPointsInput) earnedPointsInput.value = "0";
       } else if (!lastAllocationCardId) {
         const initialWelcome = Math.max(0, toNumber(initial.welcomeRedeemedPoints));
+        const initialNonEarned = Math.max(0, toNumber(initial.nonEarnedRedeemedPoints)) || initialWelcome;
         const initialEarned = Math.max(0, toNumber(initial.earnedRedeemedPoints));
-        if (useWelcomeSelect) useWelcomeSelect.value = initialWelcome > 0 ? "yes" : "no";
-        if (welcomePointsInput) welcomePointsInput.value = String(initialWelcome);
+        const initialSourceId = initial.nonEarnedPointSourceId || (initialWelcome > 0 ? "welcome" : "");
+        if (useWelcomeSelect) useWelcomeSelect.value = initialSourceId;
+        if (welcomePointsInput) welcomePointsInput.value = String(initialNonEarned);
         if (earnedPointsInput) earnedPointsInput.value = String(initialEarned);
       }
       lastAllocationCardId = sourceCardId;
@@ -9841,17 +9982,20 @@ function showPartnerProgramTransferPrompt(initial = {}) {
 
       const availability = getRpPointSourceAvailability(sourceCard);
       if (requirePoints && allocation.totalPoints <= 0) {
-        showToast("Enter Welcome Benefit points or Earned Points to redeem.");
+        showToast("Enter points from one non-earned source or Earned Points to redeem.");
         earnedPointsInput?.focus();
         return null;
       }
-      if (allocation.welcomePoints > availability.welcomePoints) {
-        showToast(`Only ${formatPoints(availability.welcomePoints)} Welcome Benefit points are available.`);
+      const selectedAvailable = allocation.nonEarnedPointSourceId === "welcome" ? availability.welcomePoints
+        : allocation.nonEarnedPointSourceId === "milestone" ? availability.milestonePoints
+          : availability.otherPointSources?.find((source) => source.id === allocation.nonEarnedPointSourceId)?.points || 0;
+      if (allocation.nonEarnedPoints > selectedAvailable) {
+        showToast(`Only ${formatPoints(selectedAvailable)} points are available from the selected source.`);
         welcomePointsInput?.focus();
         return null;
       }
-      if (allocation.earnedPoints > availability.earnedRedeemablePoints) {
-        showToast(`Only ${formatPoints(availability.earnedRedeemablePoints)} Earned and Milestone Points are available.`);
+      if (allocation.earnedPoints > availability.earnedPoints) {
+        showToast(`Only ${formatPoints(availability.earnedPoints)} Earned Points are available.`);
         earnedPointsInput?.focus();
         return null;
       }
@@ -9879,10 +10023,10 @@ function showPartnerProgramTransferPrompt(initial = {}) {
       let remainingToRemove = removePoints;
       const nextEarnedPoints = Math.max(0, currentAllocation.earnedPoints - remainingToRemove);
       remainingToRemove = Math.max(0, remainingToRemove - currentAllocation.earnedPoints);
-      const nextWelcomePoints = Math.max(0, currentAllocation.welcomePoints - remainingToRemove);
+      const nextNonEarnedPoints = Math.max(0, currentAllocation.nonEarnedPoints - remainingToRemove);
       if (earnedPointsInput) earnedPointsInput.value = String(nextEarnedPoints);
-      if (welcomePointsInput) welcomePointsInput.value = String(nextWelcomePoints);
-      if (useWelcomeSelect) useWelcomeSelect.value = nextWelcomePoints > 0 ? "yes" : "no";
+      if (welcomePointsInput) welcomePointsInput.value = String(nextNonEarnedPoints);
+      if (useWelcomeSelect && nextNonEarnedPoints <= 0) useWelcomeSelect.value = "";
       syncPromptAllocation();
       showToast(`Removed ${formatPoints(removePoints)} from this partner redemption.`);
     });
@@ -9942,7 +10086,11 @@ function showPartnerProgramTransferPrompt(initial = {}) {
         partnerName,
         ratio,
         originatingCardId: String(originatingCardSelect?.value || "").trim(),
+        nonEarnedPointSourceId: pointAllocation.nonEarnedPointSourceId,
+        nonEarnedRedeemedPoints: pointAllocation.nonEarnedPoints,
         welcomeRedeemedPoints: pointAllocation.welcomePoints,
+        milestoneRedeemedPoints: pointAllocation.milestonePoints,
+        otherRedeemedPoints: pointAllocation.otherPoints,
         earnedRedeemedPoints: pointAllocation.earnedPoints,
       });
     });
@@ -11277,6 +11425,9 @@ async function saveRpSpendFromForm(event) {
   const priorSavedRedeemedPoints = toNumber(existingSpend?.redeemedPoints);
   const pointAllocationChanged = pointAllocationActive && (
     selectedPointAllocation.welcomePoints !== priorPointAllocation.welcomePoints
+    || selectedPointAllocation.milestonePoints !== priorPointAllocation.milestonePoints
+    || selectedPointAllocation.otherPoints !== priorPointAllocation.otherPoints
+    || selectedPointAllocation.nonEarnedPointSourceId !== priorPointAllocation.nonEarnedPointSourceId
     || selectedPointAllocation.earnedPoints !== priorPointAllocation.earnedPoints
   );
   const redemptionPointsChanged = redeemedPointsForSpend !== priorSavedRedeemedPoints
@@ -11297,6 +11448,9 @@ async function saveRpSpendFromForm(event) {
     pointAllocationMode: pointAllocationActive ? "explicit-v1" : existingSpend?.pointAllocationMode,
     welcomeRedeemedPoints: pointAllocationActive ? selectedPointAllocation.welcomePoints : 0,
     earnedRedeemedPoints: pointAllocationActive ? selectedPointAllocation.earnedPoints : 0,
+    nonEarnedPointSourceId: pointAllocationActive ? selectedPointAllocation.nonEarnedPointSourceId : "",
+    nonEarnedRedeemedPoints: pointAllocationActive ? selectedPointAllocation.nonEarnedPoints : 0,
+    milestoneRedeemedPoints: pointAllocationActive ? selectedPointAllocation.milestonePoints : 0,
     unredeemedPointsRecord: isUnredeemedRecord,
     unredeemedBalanceInitialized: isUnredeemedRecord
       || existingSpend?.unredeemedBalanceInitialized === true,
@@ -11374,11 +11528,16 @@ async function saveRpSpendFromForm(event) {
     if (pointAllocationActive) {
       const availableBySource = getRpPointSourceAvailability(redemptionSourceCard, existingSpend);
       if (selectedPointAllocation.totalPoints !== redemptionAmount) {
-        showToast("Welcome Benefit points and Earned Points must equal Total Points.");
+        showToast("The selected non-earned points and Earned Points must equal Total Points.");
         return;
       }
-      if (selectedPointAllocation.welcomePoints > availableBySource.welcomePoints) {
-        showToast(`Only ${formatPoints(availableBySource.welcomePoints)} Welcome Benefit points are available.`);
+      const selectedNonEarnedAvailable = selectedPointAllocation.nonEarnedPointSourceId === "welcome"
+        ? availableBySource.welcomePoints
+        : selectedPointAllocation.nonEarnedPointSourceId === "milestone"
+          ? availableBySource.milestonePoints
+          : availableBySource.otherPointSources?.find((source) => source.id === selectedPointAllocation.nonEarnedPointSourceId)?.points || 0;
+      if (selectedPointAllocation.nonEarnedPoints > selectedNonEarnedAvailable) {
+        showToast(`Only ${formatPoints(selectedNonEarnedAvailable)} points are available from the selected source.`);
         els.rpWelcomePointsToRedeem?.focus();
         return;
       }
@@ -11488,7 +11647,7 @@ function resetRpSpendForm() {
   if (els.rpPartnerTransferRatio) {
     els.rpPartnerTransferRatio.value = "";
   }
-  if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = "no";
+  if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = "";
   if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.value = "0";
   if (els.rpEarnedPointsToRedeem) els.rpEarnedPointsToRedeem.value = "0";
   updateRpPointAllocationPanel({ resetValues: true });
@@ -11541,7 +11700,7 @@ function clearRpPaymentFields() {
   ].forEach((input) => {
     if (input) input.value = "";
   });
-  if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = "no";
+  if (els.rpUseWelcomePoints) els.rpUseWelcomePoints.value = "";
   if (els.rpWelcomePointsToRedeem) els.rpWelcomePointsToRedeem.value = "0";
   if (els.rpEarnedPointsToRedeem) els.rpEarnedPointsToRedeem.value = "0";
 
@@ -11768,7 +11927,11 @@ function populateRpSpendForm(rpSpend) {
     const pointAllocation = getRpSpendCardAllocation(rpSpend, sourceCard);
     setRpPointAllocationValues({
       cardId: sourceCardId,
+      nonEarnedPointSourceId: pointAllocation.nonEarnedPointSourceId,
+      nonEarnedPoints: pointAllocation.nonEarnedPoints,
       welcomePoints: pointAllocation.welcomePoints,
+      milestonePoints: pointAllocation.milestonePoints,
+      otherPoints: pointAllocation.otherPoints,
       earnedPoints: pointAllocation.earnedPoints,
     });
   } else {
@@ -11838,16 +12001,10 @@ async function savePurchasedPointsFromModal() {
   });
   if (existing) state.rpSpends = state.rpSpends.map((item) => item.id === editingId ? savedEntry : item);
   else state.rpSpends.push(savedEntry);
-  syncRpRedeemedBenefitsFromSpends();
+  await saveState();
+  closePurchasedPointsModal();
   render();
-  try {
-    await saveState();
-    closePurchasedPointsModal();
-    showToast(existing ? "Purchased points updated." : "Purchased points saved.");
-  } catch (error) {
-    console.error("Unable to save purchased points", error);
-    showToast("Points were updated locally, but could not be saved. Please try again.");
-  }
+  showToast(existing ? "Purchased points updated." : "Purchased points saved.");
 }
 
 function renderRpSpends() {
@@ -13605,7 +13762,7 @@ function render() {
   // These synchronizations walk every card and activity record. Run them when
   // the visible widget depends on those totals, while save handlers continue
   // to synchronize immediately after a related data change.
-  const needsPointSync = ["dashboard", "portfolio", "wallet", "rpSpends", "ppr"].includes(activeView);
+  const needsPointSync = ["dashboard", "portfolio", "rpSpends", "ppr"].includes(activeView);
   const needsLoungeSync = ["dashboard", "portfolio", "lounge"].includes(activeView);
   renderDerivedCache = null;
   if (needsPointSync) syncRpRedeemedBenefitsFromSpends();
@@ -13769,9 +13926,6 @@ function renderVisibleView(view = state.currentView, includeDropdowns = false) {
         renderCards();
         renderCategories();
         break;
-      case "wallet":
-        renderWallet();
-        break;
       case "swipes":
         renderSwipes();
         break;
@@ -13865,94 +14019,6 @@ function populateStatementsInlineCardOptions() {
     select.add(new Option(formatCardName(card), card.id));
   });
   if ([...select.options].some((option) => option.value === current)) select.value = current;
-}
-
-function renderWallet() {
-  if (!els.walletCardsGrid) return;
-  const cards = Array.isArray(state.cards) ? state.cards : [];
-  const rows = cards.map((card) => {
-    const allocation = getCardPointAllocation(card);
-    const total = Math.max(0, Math.round(getCardUnredeemedPoints(card)));
-    const purchased = state.rpSpends
-      .filter((spend) => spend?.pointSource === "bought" && spend.cardId === card.id)
-      .reduce((sum, spend) => sum + toNumber(spend.boughtPoints || spend.points), 0);
-    const bought = Math.min(purchased, allocation.normalRemainingPoints);
-    const earned = Math.max(0, allocation.normalRemainingPoints - bought);
-    const otherPointTypes = (card.benefits || [])
-      .filter((benefit) => isPointBenefit(benefit)
-        && !isRpRedeemedAutoBenefit(benefit)
-        && benefit.type !== welcomeBenefitPointsType
-        && benefit.type !== "Milestone Points"
-        && benefit.type !== "Unredeemed Points"
-        && benefit.type !== "Points Redeemed")
-      .map((benefit) => ({
-        label: String(benefit.label || benefit.type || "Other points"),
-        points: Math.max(0, toNumber(benefit.originalPoints) || toNumber(benefit.pointsAmount) || toNumber(benefit.amount) || extractNumericPointsFromBenefitLabel(benefit.label)),
-      }))
-      .filter((benefit) => benefit.points > 0);
-    return {
-      card,
-      total,
-      earned: Math.max(0, Math.round(earned)),
-      bought: Math.max(0, Math.round(bought)),
-      milestone: Math.max(0, Math.round(allocation.milestoneRemainingPoints)),
-      welcome: Math.max(0, Math.round(allocation.welcomeRemainingPoints)),
-      otherPointTypes,
-    };
-  });
-  const totalPoints = rows.reduce((sum, row) => sum + row.total, 0);
-  const earnedPoints = rows.reduce((sum, row) => sum + row.earned, 0);
-  if (els.walletTotalPoints) els.walletTotalPoints.textContent = formatPoints(totalPoints);
-  if (els.walletEarnedPoints) els.walletEarnedPoints.textContent = formatPoints(earnedPoints);
-  if (els.walletCardCount) els.walletCardCount.textContent = String(rows.length);
-  if (els.walletRedemptionPoints) els.walletRedemptionPoints.textContent = formatPoints(totalPoints);
-  els.walletCardsGrid.innerHTML = rows.length ? rows.map(({ card, total, earned, bought, milestone, welcome, otherPointTypes }) => `
-    <article class="wallet-card-item">
-      <div class="wallet-card-image" aria-hidden="true">${escapeHtml(formatCardName(card))}</div>
-      <div class="wallet-card-body"><span class="wallet-card-issuer">${escapeHtml(card.issuer || "Card")}</span><h3>${escapeHtml(formatCardName(card))}</h3><div class="wallet-points-breakdown">
-        <div><span>Earned</span><strong>${formatPoints(earned)}</strong></div>
-        <div><span>Bought</span><strong>${formatPoints(bought)}</strong></div>
-        <div><span>Milestones</span><strong>${formatPoints(milestone)}</strong></div>
-        ${welcome > 0 ? `<div><span>Welcome benefits</span><strong>${formatPoints(welcome)}</strong></div>` : ""}
-        ${otherPointTypes.map((item) => `<div><span>${escapeHtml(item.label)}</span><strong>${formatPoints(item.points)}</strong></div>`).join("")}
-        <div class="wallet-unredeemed-row wallet-card-points" data-wallet-edit-card="${escapeAttribute(card.id)}" tabindex="0" role="button" title="Edit latest points"><span>Unredeemed points</span><strong>${formatPoints(total)}</strong></div>
-      </div><button type="button" class="ghost-button" data-wallet-edit-card="${escapeAttribute(card.id)}">Edit latest points</button></div>
-    </article>`).join("") : `<p class="wallet-empty">No cards found in Card Portfolio.</p>`;
-}
-
-let walletEditingCardId = "";
-
-function openWalletPointsModal(cardId) {
-  const card = getCardById(cardId);
-  if (!card || !els.walletPointsModal) return;
-  walletEditingCardId = cardId;
-  if (els.walletPointsModalCardName) els.walletPointsModalCardName.textContent = formatCardName(card);
-  if (els.walletLatestPointsInput) els.walletLatestPointsInput.value = String(Math.round(getCardUnredeemedPoints(card)));
-  els.walletPointsModal.style.display = "flex";
-  els.walletLatestPointsInput?.focus();
-}
-
-function closeWalletPointsModal() {
-  walletEditingCardId = "";
-  if (els.walletPointsModal) els.walletPointsModal.style.display = "none";
-}
-
-async function saveWalletLatestPoints() {
-  const card = getCardById(walletEditingCardId);
-  const target = Math.max(0, Math.round(toNumber(els.walletLatestPointsInput?.value)));
-  if (!card) return;
-  const source = getUnredeemedPointsSourceRecord(card.id);
-  if (source) {
-    const consumed = getUnredeemedSourceConsumedPoints(card.id, source.id);
-    source.points = target + consumed;
-  } else {
-    state.rpSpends.push(normalizeRpSpend({ id: createId(), cardId: card.id, points: target, redeemedPoints: 0, pointsValue: 0, productName: "Unredeemed", purchasedFrom: "Unredeemed", unredeemedPointsRecord: true, unredeemedBalanceInitialized: true, redemptionModel: "split-v2", createdAt: new Date().toISOString() }));
-  }
-  syncRpRedeemedBenefitsFromSpends();
-  closeWalletPointsModal();
-  await saveState();
-  render();
-  showToast("Latest points saved.");
 }
 
 function renderSummary() {
@@ -18054,7 +18120,7 @@ function getViewTitle(view) {
     case "swipes":
       return "Swipes";
     case "rpSpends":
-      return "Redemption";
+      return "Reward Points";
     case "ppr":
       return "Partner Program Rewards";
     case "statements":
@@ -18315,10 +18381,11 @@ function formatBenefitSplitHtml(cash, points, redeemedPoints = 0) {
 function formatCardBenefitsHtml(card) {
   const allocation = getCardPointAllocation(card);
   const hasWelcomePoints = card.benefits.some((benefit) => benefit?.type === welcomeBenefitPointsType);
-  const hasMilestonePoints = allocation.milestonePoints > 0;
-  const visibleBenefits = card.benefits.filter((benefit) =>
+  const genericPointIds = new Set((allocation.otherPointSources || []).map((source) => source.id));
+  const visibleBenefits = card.benefits.filter((benefit, index) =>
     benefit?.type !== welcomeBenefitPointsType
     && benefit?.type !== "Milestone Points"
+    && !(isPointBenefit(benefit) && genericPointIds.has(`other:${String(benefit.id || `${index}-${benefit.type || "points"}`)}`))
     && !(benefit?.type === "Unredeemed Points" && isPointBenefit(benefit) && !isRpRedeemedAutoBenefit(benefit))
   );
   const redeemedBenefits = visibleBenefits.filter((benefit) => benefit?.type === "Points Redeemed");
@@ -18327,11 +18394,20 @@ function formatCardBenefitsHtml(card) {
     benefit?.type !== "Points Redeemed" && benefit?.type !== "Unredeemed Points"
   ));
 
-  if (!visibleBenefits.length && !hasWelcomePoints && !hasMilestonePoints) {
+  const hasVisibleBenefitLine = visibleBenefits.some((benefit) => !isPointBenefit(benefit)
+    ? (benefit?.type !== "Points Redeemed" || toNumber(benefit.pointsAmount) > 0)
+    : toNumber(benefit.amount) > 0);
+  const hasVisiblePointSourceLine = allocation.welcomeRedeemedPoints > 0
+    || allocation.welcomeRemainingPoints > 0
+    || allocation.milestoneRedeemedPoints > 0
+    || allocation.milestoneRemainingPoints > 0
+    || (allocation.otherPointSources || []).some((source) => (allocation.otherRedeemedBySource?.[source.id] || 0) > 0
+      || (allocation.otherRemainingBySource?.[source.id] || 0) > 0);
+  if (!hasVisibleBenefitLine && !hasVisiblePointSourceLine) {
     return `<div class="benefit-breakdown muted-breakdown">No points or redemptions logged</div>`;
   }
 
-  const welcomeRedeemedLine = hasWelcomePoints ? `
+  const welcomeRedeemedLine = hasWelcomePoints && allocation.welcomeRedeemedPoints > 0 ? `
     <span class="benefit-line benefit-line-derived welcome-benefit-redeemed-line${allocation.welcomeRedeemedPoints > 0 ? " benefit-line-redeemed" : ""}">
       <span class="benefit-line-name" style="font-style: italic;">${escapeHtml(formatPoints(allocation.welcomeRedeemedPoints))}</span>
       <span class="benefit-line-meta" style="background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 12px; font-style: italic;">Welcome Benefit (Points) | Redeemed</span>
@@ -18339,7 +18415,7 @@ function formatCardBenefitsHtml(card) {
     </span>
   ` : "";
 
-  const welcomeUnredeemedLine = hasWelcomePoints ? `
+  const welcomeUnredeemedLine = hasWelcomePoints && allocation.welcomeRemainingPoints > 0 ? `
     <span class="benefit-line benefit-line-derived">
       <span class="benefit-line-name" style="font-style: italic;">Welcome Benefits Unredeemed</span>
       <span class="benefit-line-meta" style="background: rgba(96, 165, 250, 0.12); padding: 2px 8px; border-radius: 12px; font-style: italic;">Welcome Benefit (Points) | Unredeemed</span>
@@ -18347,7 +18423,7 @@ function formatCardBenefitsHtml(card) {
     </span>
   ` : "";
 
-  const milestoneRedeemedLine = hasMilestonePoints ? `
+  const milestoneRedeemedLine = allocation.milestoneRedeemedPoints > 0 ? `
     <span class="benefit-line benefit-line-derived${allocation.milestoneRedeemedPoints > 0 ? " benefit-line-redeemed" : ""}">
       <span class="benefit-line-name" style="font-style: italic;">${escapeHtml(formatPoints(allocation.milestoneRedeemedPoints))}</span>
       <span class="benefit-line-meta">Milestone Points | Redeemed</span>
@@ -18355,7 +18431,7 @@ function formatCardBenefitsHtml(card) {
     </span>
   ` : "";
 
-  const milestoneUnredeemedLine = hasMilestonePoints ? `
+  const milestoneUnredeemedLine = allocation.milestoneRemainingPoints > 0 ? `
     <span class="benefit-line benefit-line-derived">
       <span class="benefit-line-name" style="font-style: italic;">Milestone Points Unredeemed</span>
       <span class="benefit-line-meta">Milestone Points | Unredeemed</span>
@@ -18363,7 +18439,20 @@ function formatCardBenefitsHtml(card) {
     </span>
   ` : "";
 
+  const otherPointLines = (allocation.otherPointSources || []).flatMap((source) => {
+    const remainingPoints = allocation.otherRemainingBySource?.[source.id] || 0;
+    const redeemedPoints = allocation.otherRedeemedBySource?.[source.id] || 0;
+    const redeemedValue = allocation.otherRedeemedValueBySource?.[source.id] || 0;
+    const rows = [];
+    if (redeemedPoints > 0) rows.push(`<span class="benefit-line benefit-line-derived benefit-line-redeemed"><span class="benefit-line-name" style="font-style: italic;">${escapeHtml(formatPoints(redeemedPoints))}</span><span class="benefit-line-meta">${escapeHtml(source.typeName)} | Redeemed</span><strong>${escapeHtml(formatMoney(redeemedValue))}</strong></span>`);
+    if (remainingPoints > 0) rows.push(`<span class="benefit-line benefit-line-derived"><span class="benefit-line-name" style="font-style: italic;">${escapeHtml(source.label)} Unredeemed</span><span class="benefit-line-meta">${escapeHtml(source.typeName)} | Unredeemed</span><strong>${escapeHtml(formatPoints(remainingPoints))}</strong></span>`);
+    return rows;
+  }).join("");
+
   const renderBenefitLines = (benefits) => benefits
+    .filter((benefit) => !isPointBenefit(benefit)
+      ? (benefit?.type !== "Points Redeemed" || toNumber(benefit.pointsAmount) > 0)
+      : toNumber(benefit.amount) > 0)
     .map((benefit) => {
       const isRedeemedMonetary = benefit?.type === "Points Redeemed" && !isPointBenefit(benefit) && toNumber(benefit.pointsAmount) > 0;
       const redeemedPoints = isPointBenefit(benefit)
@@ -18393,6 +18482,7 @@ function formatCardBenefitsHtml(card) {
       ${welcomeUnredeemedLine}
       ${milestoneUnredeemedLine}
       ${renderBenefitLines(unredeemedBenefits)}
+      ${otherPointLines}
       ${renderBenefitLines(otherBenefits)}
     </div>
   `;

@@ -160,10 +160,45 @@ test('welcome and earned redeemed points render as separate point categories', (
   assert.match(html, /2500 pts/);
   assert.match(html, /1749 pts/);
   assert.doesNotMatch(html, /<span class="benefit-line-name"[^>]*>2500<\/span>/);
-  assert.ok(html.indexOf('Welcome Benefit (Points) | Redeemed') < html.indexOf('Milestone Points | Redeemed'));
-  assert.ok(html.indexOf('Milestone Points | Redeemed') < html.indexOf('Welcome Benefit (Points) | Unredeemed'));
-  assert.ok(html.indexOf('Welcome Benefit (Points) | Unredeemed') < html.indexOf('Milestone Points | Unredeemed'));
+  assert.doesNotMatch(html, /Milestone Points \| Redeemed/);
+  assert.doesNotMatch(html, /Welcome Benefit \(Points\) \| Unredeemed/);
   assert.ok(html.indexOf('Milestone Points | Unredeemed') < html.indexOf('Unredeemed Points | Points'));
+});
+test('explicit milestone redemption debits milestone points separately from earned points', () => {
+  const c = { ...card(), benefits: [{ id: 'milestone', type: 'Milestone Points', valueType: 'points', amount: 2500 }] };
+  const redemption = { ...debit('neu', 700), pointAllocationExplicit: true,
+    pointAllocationMode: 'explicit-v1', nonEarnedPointSourceId: 'milestone',
+    nonEarnedRedeemedPoints: 500, milestoneRedeemedPoints: 500, earnedRedeemedPoints: 200 };
+  const a = fixture([credit('neu', 1000), redemption], [c]);
+  const allocation = a.getCardPointAllocation(c);
+  assert.equal(allocation.normalRedeemedPoints, 200);
+  assert.equal(allocation.milestoneRedeemedPoints, 500);
+  assert.equal(allocation.normalRemainingPoints, 800);
+  assert.equal(allocation.milestoneRemainingPoints, 2000);
+  assert.equal(allocation.totalUnredeemedPoints, 2800);
+});
+test('explicit redemption debits a separately identified non-earned point benefit', () => {
+  const c = { ...card(), benefits: [{ id: 'tier-bonus', type: 'Tier Bonus Points', valueType: 'points', amount: 600 }] };
+  const redemption = { ...debit('neu', 150), pointAllocationExplicit: true,
+    pointAllocationMode: 'explicit-v1', nonEarnedPointSourceId: 'other:tier-bonus',
+    nonEarnedRedeemedPoints: 150, earnedRedeemedPoints: 0 };
+  const a = fixture([redemption], [c]);
+  const allocation = a.getCardPointAllocation(c);
+  assert.equal(allocation.otherRemainingBySource['other:tier-bonus'], 450);
+  assert.equal(allocation.redemptionAllocations.debit.otherPoints, 150);
+  assert.equal(a.getRpPointSourceAvailability(c, null).otherPointSources[0].points, 450);
+  assert.match(a.buildNonEarnedPointSourceOptions(c, a.getRpPointSourceAvailability(c, null)), /Tier Bonus Points/);
+});
+test('zero-balance point benefit rows are hidden while points with zero value remain visible', () => {
+  const c = { ...card(), benefits: [
+    { id: 'welcome-zero', type: 'Welcome Benefit (Points)', valueType: 'cash', amount: 0, pointsAmount: 0 },
+    { id: 'milestone-zero', type: 'Milestone Points', valueType: 'points', amount: 0 },
+    { id: 'welcome-live', type: 'Welcome Benefit (Points)', valueType: 'cash', amount: 0, pointsAmount: 125 },
+  ] };
+  const a = fixture([], [c]);
+  const html = a.formatCardBenefitsHtml(c);
+  assert.doesNotMatch(html, /Milestone Points \| Unredeemed/);
+  assert.match(html, /125 pts/);
 });
 test('legacy milestone vouchers stay monetary and new milestone points normalize as points', () => {
   const a = app();
