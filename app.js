@@ -748,6 +748,7 @@ function cacheElements() {
     portfolioView: document.getElementById("portfolioView"),
     walletView: document.getElementById("walletView"),
     backFromWalletBtn: document.getElementById("backFromWalletBtn"),
+    walletAddPurchasedPointsBtn: document.getElementById("walletAddPurchasedPointsBtn"),
     swipesView: document.getElementById("swipesView"),
     rpSpendsView: document.getElementById("rpSpendsView"),
     walletCardsGrid: document.getElementById("walletCardsGrid"),
@@ -1497,12 +1498,16 @@ document.addEventListener("keydown", (e) => {
   els.openRpSpendsBtn?.addEventListener("click", () => showView("rpSpends"));
   els.walletOpenRedemptionBtn?.addEventListener("click", () => showView("rpSpends"));
   els.backFromWalletBtn?.addEventListener("click", () => showView("dashboard"));
+  els.walletAddPurchasedPointsBtn?.addEventListener("click", () => openPurchasedPointsModal());
   els.walletPointsModalClose?.addEventListener("click", closeWalletPointsModal);
   els.walletPointsCancelBtn?.addEventListener("click", closeWalletPointsModal);
   els.walletPointsSaveBtn?.addEventListener("click", saveWalletLatestPoints);
   els.walletCardsGrid?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-wallet-edit-card]");
     if (button) openWalletPointsModal(button.dataset.walletEditCard);
+  });
+  els.buyRpPointsBtn?.addEventListener("click", () => {
+    openPurchasedPointsModal();
   });
   els.openPprBtn?.addEventListener("click", () => showView("ppr"));
   els.openLoungeBtn?.addEventListener("click", () => showView("lounge"));
@@ -1787,9 +1792,6 @@ document.addEventListener("keydown", (e) => {
     if (document.body.classList.contains("rp-entry-open")) {
       requestAnimationFrame(() => els.rpCardSelect?.focus());
     }
-  });
-  els.buyRpPointsBtn?.addEventListener("click", () => {
-    openPurchasedPointsModal();
   });
   els.closePurchasedPointsModal?.addEventListener("click", closePurchasedPointsModal);
   els.cancelPurchasedPoints?.addEventListener("click", closePurchasedPointsModal);
@@ -11836,10 +11838,16 @@ async function savePurchasedPointsFromModal() {
   });
   if (existing) state.rpSpends = state.rpSpends.map((item) => item.id === editingId ? savedEntry : item);
   else state.rpSpends.push(savedEntry);
-  await saveState();
-  closePurchasedPointsModal();
+  syncRpRedeemedBenefitsFromSpends();
   render();
-  showToast(existing ? "Purchased points updated." : "Purchased points saved.");
+  try {
+    await saveState();
+    closePurchasedPointsModal();
+    showToast(existing ? "Purchased points updated." : "Purchased points saved.");
+  } catch (error) {
+    console.error("Unable to save purchased points", error);
+    showToast("Points were updated locally, but could not be saved. Please try again.");
+  }
 }
 
 function renderRpSpends() {
@@ -13863,9 +13871,34 @@ function renderWallet() {
   if (!els.walletCardsGrid) return;
   const cards = Array.isArray(state.cards) ? state.cards : [];
   const rows = cards.map((card) => {
+    const allocation = getCardPointAllocation(card);
     const total = Math.max(0, Math.round(getCardUnredeemedPoints(card)));
-    const earned = Math.max(0, Math.round(getCardPointAllocation(card).normalRemainingPoints || total));
-    return { card, total, earned };
+    const purchased = state.rpSpends
+      .filter((spend) => spend?.pointSource === "bought" && spend.cardId === card.id)
+      .reduce((sum, spend) => sum + toNumber(spend.boughtPoints || spend.points), 0);
+    const bought = Math.min(purchased, allocation.normalRemainingPoints);
+    const earned = Math.max(0, allocation.normalRemainingPoints - bought);
+    const otherPointTypes = (card.benefits || [])
+      .filter((benefit) => isPointBenefit(benefit)
+        && !isRpRedeemedAutoBenefit(benefit)
+        && benefit.type !== welcomeBenefitPointsType
+        && benefit.type !== "Milestone Points"
+        && benefit.type !== "Unredeemed Points"
+        && benefit.type !== "Points Redeemed")
+      .map((benefit) => ({
+        label: String(benefit.label || benefit.type || "Other points"),
+        points: Math.max(0, toNumber(benefit.originalPoints) || toNumber(benefit.pointsAmount) || toNumber(benefit.amount) || extractNumericPointsFromBenefitLabel(benefit.label)),
+      }))
+      .filter((benefit) => benefit.points > 0);
+    return {
+      card,
+      total,
+      earned: Math.max(0, Math.round(earned)),
+      bought: Math.max(0, Math.round(bought)),
+      milestone: Math.max(0, Math.round(allocation.milestoneRemainingPoints)),
+      welcome: Math.max(0, Math.round(allocation.welcomeRemainingPoints)),
+      otherPointTypes,
+    };
   });
   const totalPoints = rows.reduce((sum, row) => sum + row.total, 0);
   const earnedPoints = rows.reduce((sum, row) => sum + row.earned, 0);
@@ -13873,10 +13906,17 @@ function renderWallet() {
   if (els.walletEarnedPoints) els.walletEarnedPoints.textContent = formatPoints(earnedPoints);
   if (els.walletCardCount) els.walletCardCount.textContent = String(rows.length);
   if (els.walletRedemptionPoints) els.walletRedemptionPoints.textContent = formatPoints(totalPoints);
-  els.walletCardsGrid.innerHTML = rows.length ? rows.map(({ card, total, earned }) => `
+  els.walletCardsGrid.innerHTML = rows.length ? rows.map(({ card, total, earned, bought, milestone, welcome, otherPointTypes }) => `
     <article class="wallet-card-item">
       <div class="wallet-card-image" aria-hidden="true">${escapeHtml(formatCardName(card))}</div>
-      <div class="wallet-card-body"><span class="wallet-card-issuer">${escapeHtml(card.issuer || "Card")}</span><h3>${escapeHtml(formatCardName(card))}</h3><div class="wallet-card-points" data-wallet-edit-card="${escapeAttribute(card.id)}" tabindex="0" role="button" title="Edit latest points">${formatPoints(total)}</div><div class="wallet-card-earned">Earned points <strong>${formatPoints(earned)}</strong></div><button type="button" class="ghost-button" data-wallet-edit-card="${escapeAttribute(card.id)}">Edit latest points</button></div>
+      <div class="wallet-card-body"><span class="wallet-card-issuer">${escapeHtml(card.issuer || "Card")}</span><h3>${escapeHtml(formatCardName(card))}</h3><div class="wallet-points-breakdown">
+        <div><span>Earned</span><strong>${formatPoints(earned)}</strong></div>
+        <div><span>Bought</span><strong>${formatPoints(bought)}</strong></div>
+        <div><span>Milestones</span><strong>${formatPoints(milestone)}</strong></div>
+        ${welcome > 0 ? `<div><span>Welcome benefits</span><strong>${formatPoints(welcome)}</strong></div>` : ""}
+        ${otherPointTypes.map((item) => `<div><span>${escapeHtml(item.label)}</span><strong>${formatPoints(item.points)}</strong></div>`).join("")}
+        <div class="wallet-unredeemed-row wallet-card-points" data-wallet-edit-card="${escapeAttribute(card.id)}" tabindex="0" role="button" title="Edit latest points"><span>Unredeemed points</span><strong>${formatPoints(total)}</strong></div>
+      </div><button type="button" class="ghost-button" data-wallet-edit-card="${escapeAttribute(card.id)}">Edit latest points</button></div>
     </article>`).join("") : `<p class="wallet-empty">No cards found in Card Portfolio.</p>`;
 }
 

@@ -1102,7 +1102,7 @@
         <section class="portfolio-panel wallet-view-panel" aria-label="Wallet">
           <div class="panel-heading portfolio-heading">
             <div><p class="eyebrow">Points wallet</p><h2>Wallet</h2><p class="wallet-subtitle">All cards and their latest points balances in one place.</p></div>
-            <button type="button" class="ghost-button wallet-back-button" id="backFromWalletBtn">Back to Dashboard</button>
+            <div class="wallet-header-actions"><button type="button" class="primary-button" id="walletAddPurchasedPointsBtn">Add Purchased Points</button><button type="button" class="ghost-button wallet-back-button" id="backFromWalletBtn">Back to Dashboard</button></div>
           </div>
           <section class="wallet-summary-grid" aria-label="Wallet summary">
             <div><span>Total points</span><strong id="walletTotalPoints">0 pts</strong></div>
@@ -1111,7 +1111,7 @@
           </section>
           <div class="wallet-content-grid">
             <section class="wallet-cards-panel"><div class="wallet-section-heading"><h3>Cards</h3><span>All cards from Card Portfolio, including zero balances</span></div><div id="walletCardsGrid" class="wallet-cards-grid"></div></section>
-            <aside class="wallet-redemption-panel"><p class="eyebrow">Redemption</p><h3>Existing reward points</h3><div class="wallet-redemption-balance"><span>Unredeemed points</span><strong id="walletRedemptionPoints">0 pts</strong></div><p>All points remain available through the existing redemption flow.</p><button type="button" class="ghost-button" id="walletOpenRedemptionBtn">View redemption details</button></aside>
+            <aside class="wallet-redemption-panel"><p class="eyebrow">Redemption</p><h3>Existing reward points</h3><p>All points remain available through the existing redemption flow.</p><button type="button" class="ghost-button" id="walletOpenRedemptionBtn">View redemption details</button><div class="wallet-redemption-balance"><span>Unredeemed points</span><strong id="walletRedemptionPoints">0 pts</strong></div></aside>
           </div>
         </section>
       </main>
