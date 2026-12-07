@@ -419,13 +419,17 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>
             <span>Card portfolio</span>
           </button>
+          <button type="button" class="widget-v2-nav-item" data-dashboard-nav="wallet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18M16 14h2" /></svg>
+            <span>Wallet</span>
+          </button>
           <button type="button" class="widget-v2-nav-item" data-dashboard-nav="swipes">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M8 8h8M8 12h5" /></svg>
             <span>Swipes</span>
           </button>
           <button type="button" class="widget-v2-nav-item" data-dashboard-nav="rpSpends">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" /></svg>
-            <span>Reward points</span>
+            <span>Redemption</span>
           </button>
           <button type="button" class="widget-v2-nav-item" data-dashboard-nav="ppr">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 11 3 3 5-6" /><path d="M5 4h14v16H5z" /></svg>
@@ -487,13 +491,17 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>
                 <span>Card portfolio</span>
               </button>
+              <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="wallet">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18M16 14h2" /></svg>
+                <span>Wallet</span>
+              </button>
               <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="swipes">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M8 8h8M8 12h5" /></svg>
                 <span>Swipes</span>
               </button>
               <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="rpSpends">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" /></svg>
-                <span>Reward points</span>
+                <span>Redemption</span>
               </button>
               <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="ppr">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 11 3 3 5-6" /><path d="M5 4h14v16H5z" /></svg>
@@ -640,7 +648,7 @@
 
                     <article class="dashboard-v2-widget dashboard-v2-rewards-widget">
                       <header class="dashboard-v2-widget-top">
-                        <span>Reward points</span>
+                        <span>Redemption</span>
                         <button class="dashboard-v2-open-widget" type="button" id="openRpSpendsBtn" aria-label="Open reward points" title="Open reward points">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
                         </button>
@@ -1268,19 +1276,13 @@
           <div class="panel-heading portfolio-heading">
             <div>
               <p class="eyebrow">Points Control</p>
-              <h2>Reward Points</h2>
+              <h2>Redemption</h2>
             </div>
             <div class="rp-heading-actions">
               <button class="ghost-button" type="button" id="buyRpPointsBtn">Add Purchased Points</button>
               <button class="primary-button" type="button" id="toggleRpEntryBtn">+ Add redemption</button>
             </div>
           </div>
-
-          <section class="widget-render-summary rp-render-summary" aria-label="Reward points summary">
-            <div><span>Total Redeemed</span><strong id="rpRenderRedeemed">0 pts</strong><small>Realised reward activity</small></div>
-            <div><span>Total Unredeemed</span><strong id="rpRenderUnredeemed">0 pts</strong><small>Includes remaining welcome benefits</small></div>
-            <div class="widget-render-orbit" aria-hidden="true"><span></span></div>
-          </section>
 
           <div class="rp-spend-toolbar rp-spend-toolbar-visible">
             <label class="field compact-field rp-spend-search">
@@ -1420,6 +1422,12 @@
           </div>
 
           <div class="cards-table rp-spend-table" id="rpSpendsTable" style="margin-top: 18px;"></div>
+
+          <section class="widget-render-summary rp-render-summary" aria-label="Redemption balances">
+            <div><span>Total Redeemed</span><strong id="rpRenderRedeemed">0 pts</strong><small>Realised reward activity</small></div>
+            <div><span>Total Unredeemed</span><strong id="rpRenderUnredeemed">0 pts</strong><small>Available for redemption</small></div>
+            <div class="widget-render-orbit" aria-hidden="true"><span></span></div>
+          </section>
         </section>
       </main>
 
@@ -2322,6 +2330,41 @@
           </section>
         </section>
       </main>
+
+      <main id="walletView" style="display:none;">
+        <section class="portfolio-panel wallet-view-panel" aria-label="Wallet">
+          <div class="panel-heading portfolio-heading">
+            <div><p class="eyebrow">Points wallet</p><h2>Wallet</h2><p class="wallet-subtitle">All cards and their latest points balances in one place.</p></div>
+            <div class="wallet-header-actions"><button class="ghost-button wallet-back-button" type="button" id="walletBackBtn">Back to Dashboard</button></div>
+          </div>
+          <section class="wallet-summary-grid" aria-label="Wallet points summary">
+            <div><span>Total points</span><strong id="walletTotalPoints">0</strong></div>
+            <div><span>Earned points</span><strong id="walletEarnedPoints">0</strong></div>
+            <div><span>Cards tracked</span><strong id="walletCardsTracked">0</strong></div>
+          </section>
+          <div class="wallet-content-grid">
+            <section class="wallet-cards-panel" aria-label="Credit cards">
+              <header class="wallet-section-heading"><h3>Cards</h3><span>All cards from Card Portfolio, including zero balances</span></header>
+              <div id="walletCardsGrid" class="wallet-cards-grid" aria-live="polite"></div>
+            </section>
+            <aside class="wallet-redemption-panel" aria-label="Redemption summary">
+              <p class="eyebrow">Redemption</p><h3>Existing reward points</h3>
+              <div class="wallet-redemption-balance"><span>Unredeemed points</span><strong id="walletUnredeemedPoints">0</strong></div>
+              <p>All points remain available through the existing redemption flow.</p>
+              <button class="ghost-button" type="button" id="walletOpenRedemptionBtn">View redemption details</button>
+            </aside>
+          </div>
+        </section>
+      </main>
+
+      <div id="walletPointsModal" class="wallet-points-modal" role="presentation" style="display:none;">
+        <section class="details-dialog wallet-points-dialog" role="dialog" aria-modal="true" aria-labelledby="walletPointsTitle">
+          <header class="details-dialog-header"><h3 id="walletPointsTitle">Edit latest points</h3><button class="icon-button subtle" type="button" id="walletPointsCloseBtn" aria-label="Close">×</button></header>
+          <p id="walletPointsCardName" class="wallet-modal-card-name"></p>
+          <label class="field"><span>Latest total points balance</span><input id="walletPointsInput" type="number" min="0" step="1" inputmode="numeric" /></label>
+          <div class="wallet-modal-actions"><button class="ghost-button" type="button" id="walletPointsCancelBtn">Cancel</button><button class="primary-button" type="button" id="walletPointsSaveBtn">Save</button></div>
+        </section>
+      </div>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
