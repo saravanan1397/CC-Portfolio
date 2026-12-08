@@ -747,13 +747,10 @@ function cacheElements() {
     toolsView: document.getElementById("toolsView"),
     portfolioView: document.getElementById("portfolioView"),
     walletView: document.getElementById("walletView"),
-    walletTotalPoints: document.getElementById("walletTotalPoints"),
     walletEarnedPoints: document.getElementById("walletEarnedPoints"),
     walletCardsTracked: document.getElementById("walletCardsTracked"),
-    walletUnredeemedPoints: document.getElementById("walletUnredeemedPoints"),
     walletCardsGrid: document.getElementById("walletCardsGrid"),
     walletBackBtn: document.getElementById("walletBackBtn"),
-    walletOpenRedemptionBtn: document.getElementById("walletOpenRedemptionBtn"),
     walletPointsModal: document.getElementById("walletPointsModal"),
     walletPointsCardName: document.getElementById("walletPointsCardName"),
     walletPointsInput: document.getElementById("walletPointsInput"),
@@ -890,6 +887,7 @@ function cacheElements() {
     pprRedemptionBatchSelect: document.getElementById("pprRedemptionBatchSelect"),
     pprRedemptionPreview: document.getElementById("pprRedemptionPreview"),
     pprRedeemPointsInput: document.getElementById("pprRedeemPointsInput"),
+    pprValuationPreview: document.getElementById("pprValuationPreview"),
     pprValueInput: document.getElementById("pprValueInput"),
     pprPartnerTopUpField: document.getElementById("pprPartnerTopUpField"),
     pprPartnerTopUpSelect: document.getElementById("pprPartnerTopUpSelect"),
@@ -1493,7 +1491,6 @@ document.addEventListener("keydown", (e) => {
   els.futureFeeList?.addEventListener("click", removeFutureFeeDraft);
   els.openPortfolioBtn?.addEventListener("click", () => showView("portfolio"));
   els.walletBackBtn?.addEventListener("click", () => showView("dashboard"));
-  els.walletOpenRedemptionBtn?.addEventListener("click", () => showView("rpSpends"));
   els.walletCardsGrid?.addEventListener("click", (event) => {
     const trigger = event.target.closest?.("[data-wallet-edit-card]");
     if (trigger) openWalletPointsModal(trigger.dataset.walletEditCard);
@@ -1542,6 +1539,7 @@ document.addEventListener("keydown", (e) => {
   els.pprValueModalDeleteBtn?.addEventListener("click", deleteSelectedPprRedemption);
   els.pprRedemptionBatchSelect?.addEventListener("change", updatePprRedemptionModalSelection);
   [els.pprRedeemPointsInput, els.pprValueInput].forEach((input) => {
+    input?.addEventListener("input", updatePprValuationPreview);
     input?.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -16745,6 +16743,98 @@ function getPprSummary() {
   };
 }
 
+function getPprValuationContext(partnerName, partnerPoints, batch = null) {
+  const requestedPoints = Math.max(0, toNumber(partnerPoints));
+  if (batch?.points > 0) {
+    const originalPoints = (batch.allocations || []).reduce((sum, allocation) => (
+      sum + Math.max(0, toNumber(allocation.cardDebitPoints))
+    ), 0);
+    return { partnerPoints: requestedPoints, originalPoints: originalPoints * (requestedPoints / batch.points) };
+  }
+
+  const normalizedPartnerName = normalizePprPartnerName(partnerName);
+  const contributions = [];
+  const cardBuckets = new Map();
+  getPprCardContributionSources(partnerName)
+    .filter((source) => source.remainingPoints > 0)
+    .forEach((source) => {
+      const cardKey = String(source.spend.originatingCardId || source.spend.id || "");
+      const bucket = cardBuckets.get(cardKey) || [];
+      bucket.push({ type: "card", spend: source.spend, sourcePoints: source.sourcePoints, points: source.remainingPoints });
+      cardBuckets.set(cardKey, bucket);
+    });
+  cardBuckets.forEach((bucket) => bucket.forEach((source) => contributions.push(source)));
+
+  const transferContributions = getPprPartnerTransferSources(partnerName)
+    .filter((source) => source.remainingPoints > 0)
+    .map((source) => ({
+      type: "transfer",
+      transfer: source.transfer,
+      points: source.remainingPoints,
+      rootLineages: getPprTransferAvailableRootLineages(source.transfer),
+    }));
+  transferContributions
+    .filter((source) => source.rootLineages.some((lineage) => lineage.rootType === "card"))
+    .forEach((source) => contributions.push(source));
+
+  getPprManualPointEntries()
+    .filter((entry) => normalizePprPartnerName(entry.partnerName) === normalizedPartnerName)
+    .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))
+    .forEach((entry) => {
+      const availablePoints = Math.max(0, toNumber(entry.points) - toNumber(entry.redeemedPoints)
+        - getPprSourceTransferredPoints("manual", entry.id));
+      if (availablePoints > 0) contributions.push({ type: "manual", entry, points: availablePoints });
+    });
+  transferContributions
+    .filter((source) => !source.rootLineages.some((lineage) => lineage.rootType === "card"))
+    .forEach((source) => contributions.push(source));
+
+  const plan = planPprRedemptionAllocations(contributions, requestedPoints, 0);
+  const originalPoints = plan.allocations.reduce((sum, allocation) => {
+    if (allocation.type === "card") {
+      return sum + getPartnerProgramCardDebitPoints(allocation.spend, allocation.points);
+    }
+    if (allocation.type === "transfer") {
+      return sum + (allocation.rootLineages || [])
+        .filter((lineage) => lineage.rootType === "card")
+        .reduce((lineageSum, lineage) => lineageSum + Math.max(0, toNumber(lineage.rootPoints)), 0);
+    }
+    return sum;
+  }, 0);
+  return { partnerPoints: plan.redeemedPoints, originalPoints };
+}
+
+function getPprCardBackedValuePerOriginalPoint(partnerName) {
+  const totals = { originalPoints: 0, value: 0 };
+  getPprCardContributionSources(partnerName).forEach((source) => {
+    if (source.redeemedPoints <= 0) return;
+    totals.originalPoints += getPartnerProgramCardDebitPoints(source.spend, source.redeemedPoints);
+    totals.value += Math.max(0, toNumber(source.spend.pointsValue));
+  });
+
+  getPprPartnerTransferSources(partnerName).forEach((source) => {
+    if (source.redeemedPoints <= 0) return;
+    const allocations = source.transfer.valueAllocations || [];
+    const cardAllocations = allocations.filter((allocation) => allocation.rootType === "card");
+    if (cardAllocations.length) {
+      totals.originalPoints += cardAllocations.reduce((sum, allocation) => sum + Math.max(0, toNumber(allocation.rootPoints)), 0);
+      totals.value += cardAllocations.reduce((sum, allocation) => sum + Math.max(0, toNumber(allocation.value)), 0);
+      return;
+    }
+
+    const lineages = slicePprRootLineages(source.transfer.rootLineages, 0, source.redeemedPoints);
+    const cardLineages = lineages.filter((lineage) => lineage.rootType === "card");
+    const originalPoints = cardLineages.reduce((sum, lineage) => sum + Math.max(0, toNumber(lineage.rootPoints)), 0);
+    const totalRootPoints = lineages.reduce((sum, lineage) => sum + Math.max(0, toNumber(lineage.rootPoints)), 0);
+    if (originalPoints > 0 && totalRootPoints > 0) {
+      totals.originalPoints += originalPoints;
+      totals.value += Math.max(0, toNumber(source.transfer.monetaryValue)) * (originalPoints / totalRootPoints);
+    }
+  });
+
+  return totals.originalPoints > 0 ? totals.value / totals.originalPoints : null;
+}
+
 function planPprRedemptionAllocations(contributions, requestedPoints, totalRedeemedValue) {
   const totalAvailablePoints = contributions.reduce(
     (sum, contribution) => sum + Math.max(0, toNumber(contribution.points)),
@@ -17189,6 +17279,33 @@ function updatePprRedemptionModalSelection() {
   }
   if (els.pprValueInput) els.pprValueInput.value = String(batch.value);
   renderPprRedemptionPreview(batch);
+  updatePprValuationPreview();
+}
+
+function updatePprValuationPreview() {
+  const partnerPoints = Math.max(0, toNumber(els.pprRedeemPointsInput?.value));
+  const totalValue = Math.max(0, toNumber(els.pprValueInput?.value));
+  if (!els.pprValuationPreview) return;
+
+  const redemptionId = els.pprRedemptionBatchSelect?.value || "";
+  const selectedBatch = pprValueModalScope === "redeemed"
+    ? getPprRedemptionBatch(pprValueModalPartnerName, redemptionId)
+    : null;
+  const valuation = getPprValuationContext(pprValueModalPartnerName, partnerPoints, selectedBatch);
+  const effectiveValue = valuation.originalPoints > 0 ? totalValue / valuation.originalPoints : null;
+  const money = (amount) => {
+    const rounded = Math.round((amount + Number.EPSILON) * 100) / 100;
+    return `${state.currency} ${rounded.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+  const effectiveLabel = effectiveValue === null
+    ? "—"
+    : money(effectiveValue);
+  els.pprValuationPreview.innerHTML = `
+    <div><span>Partner miles redeemed</span><strong>${escapeHtml(formatPoints(valuation.partnerPoints))}</strong></div>
+    <div><span>Original card points used</span><strong>${escapeHtml(formatPoints(valuation.originalPoints))}</strong></div>
+    <div><span>Total redemption value</span><strong>${escapeHtml(money(totalValue))}</strong></div>
+    <div class="ppr-effective-point-value"><span>Effective value per original card point</span><strong>${escapeHtml(effectiveLabel)}${effectiveValue === null ? "" : " / pt"}</strong></div>
+  `;
 }
 
 function showPprValueModal(partnerName, currentValue = 0, scope = "all", availablePoints = 0, action = "edit", selectedRedemptionId = "", targetPurchaseId = "") {
@@ -17213,7 +17330,7 @@ function showPprValueModal(partnerName, currentValue = 0, scope = "all", availab
   if (els.pprValueModalTitle) {
     els.pprValueModalTitle.textContent = isRedeemedBatchAction
       ? action === "delete" ? "Delete PPR Redemption" : "Edit PPR Redemption"
-      : "Enter Redeemed Value";
+      : "Reward Point Valuation";
   }
   if (els.pprValueModalPartner) {
     els.pprValueModalPartner.textContent = `Partner: ${partnerName}`;
@@ -17247,8 +17364,9 @@ function showPprValueModal(partnerName, currentValue = 0, scope = "all", availab
   }
   if (els.pprValueInput) {
     els.pprValueInput.closest(".field")?.style.setProperty("display", showInputs ? "block" : "none");
-    els.pprValueInput.value = currentValue > 0 ? currentValue : "";
+    els.pprValueInput.value = currentValue > 0 ? String(currentValue) : "";
   }
+  if (els.pprValuationPreview) els.pprValuationPreview.style.display = showInputs ? "grid" : "none";
   if (els.pprValueModalDeleteBtn) {
     els.pprValueModalDeleteBtn.style.display = isRedeemedBatchAction && action === "delete" ? "inline-flex" : "none";
   }
@@ -17261,6 +17379,7 @@ function showPprValueModal(partnerName, currentValue = 0, scope = "all", availab
     updatePprRedemptionModalSelection();
   } else {
     renderPprRedemptionPreview(null);
+    updatePprValuationPreview();
   }
 
   if (els.pprValueModal) els.pprValueModal.style.display = "flex";
@@ -17341,6 +17460,7 @@ function closePprValueModal() {
 async function savePprPartnerValue() {
   if (!pprValueModalPartnerName) return;
 
+  updatePprValuationPreview();
   const pointsToRedeem = toNumber(els.pprRedeemPointsInput?.value || 0);
   const value = toNumber(els.pprValueInput?.value || 0);
   const topUpSource = String(els.pprPartnerTopUpSelect?.value || "").trim();
@@ -17359,7 +17479,7 @@ async function savePprPartnerValue() {
     return;
   }
   if (pprValueModalScope === "unredeemed" && value <= 0) {
-    showToast("Enter a monetary value to redeem points. The points remain unredeemed.");
+    showToast("Enter the total redeemed value for these partner miles.");
     els.pprValueInput?.focus();
     return;
   }
@@ -17637,6 +17757,15 @@ function renderPprWidget() {
     const tableRows = rows.length
       ? rows.map((row) => {
         const distributableValue = toNumber(row.value);
+        const originalPointValue = scope === "redeemed"
+          ? getPprCardBackedValuePerOriginalPoint(row.partnerName)
+          : null;
+        const originalPointValueHtml = originalPointValue !== null
+          ? `<span class="ppr-original-point-value">₹ ${originalPointValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/pt</span>`
+          : "";
+        const partnerEntryCountHtml = scope === "redeemed"
+          ? ""
+          : `<span class="card-meta" style="display: block; margin-top: 3px; font-size: 0.85rem;">${escapeHtml(`${row.purchases} ${row.purchases === 1 ? "entry" : "entries"}`)}</span>`;
         const addManualButton = scope === "unredeemed"
           ? `
               <button class="icon-button subtle ppr-add-manual-points" data-partner-name="${escapeAttribute(row.partnerName)}" title="Add manual partner points" aria-label="Add manual partner points" style="padding: 4px;">
@@ -17665,9 +17794,12 @@ function renderPprWidget() {
         const traceHtml = "";
         return `
         <article class="card-row ppr-partner-row" data-partner-name="${escapeAttribute(row.partnerName)}" data-ppr-scope="${escapeAttribute(scope)}" tabindex="0" role="button" aria-label="View details for ${escapeAttribute(row.partnerName)}" style="padding: 10px 12px; gap: 0; align-items: center; margin: 0;">
-          <div class="card-name" style="flex: 1; padding: 0 6px;">
-            <strong style="min-width:0; font-size: 0.95rem;">${escapeHtml(row.partnerName)}</strong>
-            <span class="card-meta" style="display: block; margin-top: 3px; font-size: 0.85rem;">${escapeHtml(`${row.purchases} ${row.purchases === 1 ? "entry" : "entries"}`)}</span>
+          <div class="ppr-partner-details" style="display:flex; flex:1; min-width:0; flex-direction:column; justify-content:center; gap:4px; padding:0 6px;">
+            <div class="ppr-partner-name-line" style="display:flex; width:100%; min-width:0; align-items:center; justify-content:space-between; gap:8px;">
+              <span class="ppr-partner-name" style="display:block; flex:1 1 auto; min-width:0; overflow:hidden; color:#f6f8fb; font-size:.76rem; font-weight:800; line-height:1.25; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(row.partnerName || "Partner")}</span>
+              ${originalPointValueHtml}
+            </div>
+            ${partnerEntryCountHtml}
             ${traceHtml}
           </div>
           <div class="money-cell" style="min-width: 112px; padding: 0 6px; text-align: center; flex-direction: row; gap: 6px;">
@@ -18211,19 +18343,16 @@ function renderWallet() {
       result.amount += toNumber(spend.boughtAmountPaid || spend.cardPaid);
       return result;
     }, { points: 0, amount: 0 });
-  const totals = allCards.reduce((result, card) => {
+  const totals = cards.reduce((result, card) => {
     const points = getCardPointAllocation(card);
     const bought = getBoughtPointTotals(card);
     const boughtRemaining = Math.min(bought.points, points.normalRemainingPoints);
-    result.total += points.totalUnredeemedPoints;
     result.earned += Math.max(0, points.normalRemainingPoints - boughtRemaining);
     return result;
-  }, { total: 0, earned: 0 });
+  }, { earned: 0 });
 
-  if (els.walletTotalPoints) els.walletTotalPoints.textContent = formatPoints(totals.total);
   if (els.walletEarnedPoints) els.walletEarnedPoints.textContent = formatPoints(totals.earned);
-  if (els.walletCardsTracked) els.walletCardsTracked.textContent = String(allCards.length);
-  if (els.walletUnredeemedPoints) els.walletUnredeemedPoints.textContent = formatPoints(totals.total);
+  if (els.walletCardsTracked) els.walletCardsTracked.textContent = String(cards.length);
 
   if (!cards.length) {
     els.walletCardsGrid.innerHTML = `<div class="wallet-empty">No cards in Card Portfolio yet.</div>`;

@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <meta name="theme-color" content="#080d14" />
-    <link rel="stylesheet" href="styles.css?v=20261026-button-style-v1" />
+    <link rel="stylesheet" href="styles.css?v=20261208-ppr-rate-size-v8" />
     <title>Credit Card Portfolio P/L</title>
     <style>
       /* Remove cursor overrides - let browser handle it naturally */
@@ -347,7 +347,7 @@
   window.dispatchEvent(new Event("portfoliofirebaseready"));
 </script>
 
-    <script defer src="app.js?v=20261016-auth-bootstrap-v1"></script>
+    <script defer src="app.js?v=20261208-ppr-rate-size-v8"></script>
   </head>
 
 
@@ -1488,9 +1488,10 @@
             <input id="pprRedeemPointsInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="e.g. 1000" style="width: 100%; padding: 8px 12px; border: 1px solid rgba(148,163,184,0.3); border-radius: 6px; background: rgba(30,41,59,0.5); color: #f1f5f9; font-size: 1rem;" />
           </label>
           <label class="field" style="margin-bottom: 20px;">
-            <span>Redeemed Value (₹)</span>
-            <input id="pprValueInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 2000" style="width: 100%; padding: 8px 12px; border: 1px solid rgba(148,163,184,0.3); border-radius: 6px; background: rgba(30,41,59,0.5); color: #f1f5f9; font-size: 1rem;" />
+            <span>Total redeemed value (INR)</span>
+            <input id="pprValueInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter total redemption value" style="width: 100%; padding: 8px 12px; border: 1px solid rgba(148,163,184,0.3); border-radius: 6px; background: rgba(30,41,59,0.5); color: #f1f5f9; font-size: 1rem;" />
           </label>
+          <div id="pprValuationPreview" class="ppr-valuation-preview" aria-live="polite"></div>
 
           <div id="pprPartnerTopUpField" class="field" style="display:none; margin-bottom:20px;">
             <span>Redeem additional points from another partner</span>
@@ -2334,21 +2335,14 @@
             <div class="wallet-header-actions"><button class="ghost-button wallet-back-button" type="button" id="walletBackBtn">Back to Dashboard</button></div>
           </div>
           <section class="wallet-summary-grid" aria-label="Wallet points summary">
-            <div><span>Total points</span><strong id="walletTotalPoints">0</strong></div>
             <div><span>Earned points</span><strong id="walletEarnedPoints">0</strong></div>
-            <div><span>Cards tracked</span><strong id="walletCardsTracked">0</strong></div>
+            <div><span>Active cards</span><strong id="walletCardsTracked">0</strong></div>
           </section>
           <div class="wallet-content-grid">
             <section class="wallet-cards-panel" aria-label="Credit cards">
-              <header class="wallet-section-heading"><h3>Cards</h3><span>All cards from Card Portfolio, including zero balances</span></header>
+              <header class="wallet-section-heading"><h3>Cards</h3><span>Active cards from Card Portfolio, including zero balances</span></header>
               <div id="walletCardsGrid" class="wallet-cards-grid" aria-live="polite"></div>
             </section>
-            <aside class="wallet-redemption-panel" aria-label="Redemption summary">
-              <p class="eyebrow">Redemption</p><h3>Existing reward points</h3>
-              <div class="wallet-redemption-balance"><span>Unredeemed points</span><strong id="walletUnredeemedPoints">0</strong></div>
-              <p>All points remain available through the existing redemption flow.</p>
-              <button class="ghost-button" type="button" id="walletOpenRedemptionBtn">View redemption details</button>
-            </aside>
           </div>
         </section>
       </main>
