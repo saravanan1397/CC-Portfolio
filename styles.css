@@ -20122,7 +20122,7 @@ body[data-view]:not([data-view="dashboard"]) #app .topbar-navigation > #saveStat
 #pprView .ppr-table .table-head > *,
 #pprView .ppr-partner-row > .card-name,
 #pprView .ppr-partner-row > .money-cell { min-width: 0 !important; }
-#pprView .ppr-partner-row > .money-cell:nth-child(4) {
+#pprView .ppr-partner-row > .ppr-status-cell {
   display: inline-flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
@@ -20137,8 +20137,8 @@ body[data-view]:not([data-view="dashboard"]) #app .topbar-navigation > #saveStat
   padding-right: 2px !important;
 }
 #pprView .ppr-table .table-head > * { white-space: nowrap !important; }
-#pprView .ppr-partner-row > .money-cell:nth-child(4) > span:first-child { flex: 0 0 6px !important; }
-#pprView .ppr-partner-row > .money-cell:nth-child(4) > span:last-child {
+#pprView .ppr-partner-row > .ppr-status-cell > span:first-child { flex: 0 0 6px !important; }
+#pprView .ppr-partner-row > .ppr-status-cell > span:last-child {
   display: inline !important;
   flex: 0 0 auto !important;
   font-size: .82rem !important;
@@ -20261,3 +20261,107 @@ body[data-view]:not([data-view="dashboard"]) #walletView {
   #pprView .ppr-partner-name { font-size: .82rem !important; }
   #pprView .ppr-original-point-value { font-size: .76rem !important; }
 }
+
+/* Redeemed partner ledger: add a dedicated valuation column without widening
+   its existing table/header container. Keep the unredeemed 5-column layout. */
+#pprView .ppr-table[data-ppr-scope="redeemed"] > .table-head,
+#pprView .ppr-table[data-ppr-scope="redeemed"] > .ppr-partner-row {
+  grid-template-columns: minmax(0,1.12fr) minmax(86px,.76fr) minmax(96px,.88fr) minmax(96px,.88fr) minmax(76px,.64fr) 96px !important;
+  gap: 5px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#pprView .ppr-table[data-ppr-scope="unredeemed"] > .table-head,
+#pprView .ppr-table[data-ppr-scope="unredeemed"] > .ppr-partner-row {
+  grid-template-columns: minmax(0,1fr) minmax(112px,.9fr) minmax(112px,.9fr) minmax(84px,.62fr) minmax(112px,.65fr) !important;
+}
+#pprView .ppr-table .table-head > * {
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+}
+#pprView .ppr-table[data-ppr-scope="redeemed"] .ppr-rate-heading {
+  display: block !important;
+  padding: 0 3px !important;
+  text-align: center !important;
+}
+#pprView .ppr-table[data-ppr-scope="redeemed"] .ppr-partner-details {
+  width: 100% !important;
+  flex: initial !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}
+#pprView .ppr-partner-row[data-ppr-scope="redeemed"] .ppr-partner-name-line {
+  width: 100% !important;
+  justify-content: flex-start !important;
+}
+#pprView .ppr-partner-row[data-ppr-scope="redeemed"] .ppr-partner-name {
+  flex: 1 1 auto !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+}
+#pprView .ppr-table[data-ppr-scope="redeemed"] .ppr-rate-cell {
+  min-width: 0 !important;
+  padding: 0 3px !important;
+  justify-content: center !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+#pprView .ppr-rate-cell .ppr-original-point-value {
+  font-size: .8rem !important;
+  text-align: center !important;
+}
+#pprView .ppr-status-cell {
+  min-width: 0 !important;
+}
+#pprView .ppr-actions-cell {
+  min-width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 8px !important;
+}
+#pprView .ppr-actions-cell .row-actions {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+#pprView .ppr-actions-cell .row-actions > button {
+  flex: 0 0 auto !important;
+}
+/* The inline color marker on point amounts also picked up a legacy green pill.
+   Keep the semantic green text but remove its box in both PPR tables. */
+#pprView .ppr-partner-row > .money-cell strong {
+  display: inline !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+@media (max-width: 760px) {
+  #pprView .ppr-table[data-ppr-scope="redeemed"] > .ppr-partner-row {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+  #pprView .ppr-table[data-ppr-scope="redeemed"] > .ppr-partner-row > .ppr-partner-details {
+    grid-column: 1 / -1 !important;
+  }
+  #pprView .ppr-partner-row[data-ppr-scope="redeemed"] > .ppr-rate-cell::before { content: "Value per card point"; }
+  #pprView .ppr-partner-row[data-ppr-scope="redeemed"] > .money-cell:nth-child(3)::before { content: "Redeemed points"; }
+  #pprView .ppr-partner-row[data-ppr-scope="redeemed"] > .money-cell:nth-child(4)::before { content: "Redeemed value"; }
+  #pprView .ppr-partner-row[data-ppr-scope="redeemed"] > .ppr-status-cell::before { content: "Status"; }
+  #pprView .ppr-partner-row[data-ppr-scope="redeemed"] > .ppr-status-cell { grid-column: auto !important; }
+  #pprView .ppr-partner-row[data-ppr-scope="redeemed"] > .ppr-actions-cell {
+    grid-column: 1 / -1 !important;
+  }
+  #pprView .ppr-partner-row[data-ppr-scope="redeemed"] > .ppr-actions-cell .row-actions {
+    width: 100% !important;
+    justify-content: flex-end !important;
+  }
+}
+
+/* Color the gold value from its gain/loss state, not the P/L annotation. */
+#investmentGoldCost.investment-value-positive { color: #68e6a2 !important; }
+#investmentGoldCost.investment-value-loss { color: #ff7f91 !important; }

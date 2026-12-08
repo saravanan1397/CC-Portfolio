@@ -13635,7 +13635,11 @@ function renderInvestmentsWidget() {
   }
   if (els.investmentCoinQuantity) els.investmentCoinQuantity.textContent = `${coinQuantity.toLocaleString("en-IN", { maximumFractionDigits: 3 })} g`;
   if (els.investmentJewelleryQuantity) els.investmentJewelleryQuantity.textContent = `${jewelleryQuantity.toLocaleString("en-IN", { maximumFractionDigits: 3 })} g`;
-  if (els.investmentGoldCost) els.investmentGoldCost.textContent = formatMoney(goldCost);
+  if (els.investmentGoldCost) {
+    els.investmentGoldCost.textContent = formatMoney(goldCost);
+    els.investmentGoldCost.classList.toggle("investment-value-loss", netGoldProfitLoss < 0);
+    els.investmentGoldCost.classList.toggle("investment-value-positive", netGoldProfitLoss > 0);
+  }
   if (els.investmentGoldProfitLoss) {
     els.investmentGoldProfitLoss.textContent = `P/L: ${formatMoney(netGoldProfitLoss)}`;
     els.investmentGoldProfitLoss.className = netGoldProfitLoss < 0 ? "investment-pl loss" : "investment-pl profit";
@@ -17763,6 +17767,9 @@ function renderPprWidget() {
         const originalPointValueHtml = originalPointValue !== null
           ? `<span class="ppr-original-point-value">₹ ${originalPointValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/pt</span>`
           : "";
+        const originalPointValueCell = scope === "redeemed"
+          ? `<div class="money-cell ppr-rate-cell">${originalPointValueHtml || '<span class="ppr-rate-unavailable">—</span>'}</div>`
+          : "";
         const partnerEntryCountHtml = scope === "redeemed"
           ? ""
           : `<span class="card-meta" style="display: block; margin-top: 3px; font-size: 0.85rem;">${escapeHtml(`${row.purchases} ${row.purchases === 1 ? "entry" : "entries"}`)}</span>`;
@@ -17797,22 +17804,22 @@ function renderPprWidget() {
           <div class="ppr-partner-details" style="display:flex; flex:1; min-width:0; flex-direction:column; justify-content:center; gap:4px; padding:0 6px;">
             <div class="ppr-partner-name-line" style="display:flex; width:100%; min-width:0; align-items:center; justify-content:space-between; gap:8px;">
               <span class="ppr-partner-name" style="display:block; flex:1 1 auto; min-width:0; overflow:hidden; color:#f6f8fb; font-size:.76rem; font-weight:800; line-height:1.25; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(row.partnerName || "Partner")}</span>
-              ${originalPointValueHtml}
             </div>
             ${partnerEntryCountHtml}
             ${traceHtml}
           </div>
+          ${originalPointValueCell}
           <div class="money-cell" style="min-width: 112px; padding: 0 6px; text-align: center; flex-direction: row; gap: 6px;">
             <strong style="color: #10b981; font-size: 1rem;">${escapeHtml(formatPoints(row.points))}</strong>
           </div>
           <div class="money-cell" style="min-width: 112px; padding: 0 6px; text-align: center; flex-direction: row; gap: 6px;">
             <strong style="color: #3b82f6; font-size: 1rem;">${escapeHtml(formatMoney(row.value || 0))}</strong>
           </div>
-          <div class="money-cell" style="min-width: 84px; padding: 0 6px; text-align: center; flex-direction: row; gap: 6px;">
+          <div class="money-cell ppr-status-cell" style="min-width: 84px; padding: 0 6px; text-align: center; flex-direction: row; gap: 6px;">
             <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: ${statusColor};"></span>
             <span style="color: ${statusColor}; font-weight: 500; font-size: 0.9rem;">${statusLabel}</span>
           </div>
-          <div class="money-cell" style="min-width: 82px; padding: 0 6px; justify-content: center;">
+          <div class="money-cell ppr-actions-cell" style="min-width: 82px; padding: 0 6px; justify-content: center;">
             <div class="row-actions inline-actions" style="gap: 4px;">
               <button class="icon-button subtle ppr-edit-value" data-partner-name="${escapeAttribute(row.partnerName)}" data-current-value="${distributableValue}" data-ppr-points="${escapeAttribute(row.points)}" data-ppr-scope="${scope}" title="Enter redeemed value" aria-label="Enter redeemed value" style="padding: 4px;">
                 <span class="ppr-rupee-icon" aria-hidden="true">₹</span>
@@ -17830,9 +17837,10 @@ function renderPprWidget() {
     return `
       <section class="ppr-summary-table-panel" aria-label="${escapeAttribute(title)}">
         <div class="ppr-summary-table-title">${escapeHtml(title)}</div>
-        <div class="cards-table ppr-table">
+        <div class="cards-table ppr-table" data-ppr-scope="${escapeAttribute(scope)}">
           <div class="table-head" style="padding: 10px 12px; gap: 0; margin: 0; margin-bottom: 0;">
             <span style="flex: 1; padding: 0 6px;">PARTNER DETAILS</span>
+            ${scope === "redeemed" ? '<span class="ppr-rate-heading">VALUE PER CARD POINT</span>' : ""}
             <span style="min-width: 112px; padding: 0 6px; text-align: center;">${escapeHtml(pointsHeader)}</span>
             <span style="min-width: 112px; padding: 0 6px; text-align: center;">${escapeHtml(valueHeader)}</span>
             <span style="min-width: 84px; padding: 0 6px; text-align: center;">STATUS</span>
