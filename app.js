@@ -5901,7 +5901,7 @@ function parseFlexibleStatementLines(lines) {
   const transactions = [];
   lines.forEach((line) => {
     const lineText = line.items.map((item) => item.text).join(" ").replace(/\s+/g, " ").trim();
-    const dateMatch = lineText.match(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}(?:\s*[|,]?\s*\d{1,2}:\d{2})?\b|\b\d{1,2}[/-](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[/-]\d{2,4}\b|\b\d{1,2}\s*[/-]?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*,?\s*\d{2,4}\b|\b\d{1,2}(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/i);
+    const dateMatch = lineText.match(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}(?:\s*[|,]?\s*\d{1,2}:\d{2})?\b|\b\d{1,2}[/-](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[/-]\d{2,4}\b|\b\d{1,2}\s*[/-]?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*,?\s*['’]?\s*\d{2,4}\b|\b\d{1,2}(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/i);
     if (!dateMatch) return;
     const amountMatches = [...lineText.matchAll(/(?:₹|Rs\.?|C|r|`)?\s*([\d,]+\.\d{2})\s*(Cr|Dr|CR|DR)?\b/g)];
     if (!amountMatches.length) return;
@@ -5910,7 +5910,7 @@ function parseFlexibleStatementLines(lines) {
     const transactionDate = parseStatementDate(dateMatch[0]);
     if (!Number.isFinite(amount) || amount <= 0 || !transactionDate) return;
 
-    const description = lineText
+    let description = lineText
       .replace(dateMatch[0], " ")
       .replace(amountMatch[0], " ")
       .replace(/\b(?:CR|DR)\b/gi, " ")
@@ -5918,7 +5918,10 @@ function parseFlexibleStatementLines(lines) {
       .trim();
     if (!description || /^(?:date|transaction|statement|page|total amount due)$/i.test(description)) return;
 
-    const explicitDirection = amountMatch[2]?.toUpperCase();
+    const debitCreditLabel = description.match(/\b(Debit|Credit)\s*$/i)?.[1]?.toUpperCase();
+    if (debitCreditLabel) description = description.replace(/\b(Debit|Credit)\s*$/i, "").trim();
+    const explicitDirection = amountMatch[2]?.toUpperCase()
+      || (debitCreditLabel === "CREDIT" ? "CR" : debitCreditLabel === "DEBIT" ? "DR" : undefined);
     const creditDescription = /payment|credit|refund|cashback|reversal|received|adjustment|reward redemption|transaction conversion into emi/i.test(description);
     const direction = explicitDirection || (creditDescription ? "CR" : "DR");
     const mandatoryExclusion = getStatementTransactionExclusion(description, direction);
@@ -6097,7 +6100,7 @@ function parseStatementDate(value) {
   const raw = String(value || "").replace(/[|,]/g, " ").replace(/\s+/g, " ").trim();
   let match = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
   if (!match) match = raw.match(/^(\d{1,2})[/-](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[/-](\d{2,4})/i);
-  if (!match) match = raw.match(/^(\d{1,2})\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*,?\s*(\d{2,4})/i);
+  if (!match) match = raw.match(/^(\d{1,2})\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*,?\s*['’]?\s*(\d{2,4})/i);
   if (!match) match = raw.match(/^(\d{1,2})(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(\d{2,4})?$/i);
   if (!match) return "";
   const day = Number(match[1]);
