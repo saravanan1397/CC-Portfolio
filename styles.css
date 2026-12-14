@@ -19552,7 +19552,22 @@ body #lockScreen button.pin-button:not(#addSwipeBtn) {
 .statement-amount-option:first-child { border-left: 0; }
 .statement-amount-option:nth-child(6) { border-left: 0; }
 .statement-amount-option input { margin-right: 6px; accent-color: #59dbad; }
-.statement-selected-amount { margin-top: 10px; color: #59dbad; font-size: .8rem; }
+.statement-selected-amount { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: .8rem; }
+.statement-selected-amount-value { display: none; }
+.statement-selected-context { color: #ffd36a; }
+.statement-selected-record-amount {
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid #dce5eb;
+  border-radius: 6px;
+  background: #f4f7f9;
+  color: #101820;
+  font-size: .82rem;
+  font-weight: 700;
+  text-align: right;
+}
 .statement-preview-table-wrap { max-width: 100%; max-height: 62vh; overflow: auto; border: 1px solid #354353; border-radius: 8px; }
 .statement-preview-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .74rem; }
 .statement-preview-table th, .statement-preview-table td { padding: 8px; border-bottom: 1px solid #303b49; text-align: left; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

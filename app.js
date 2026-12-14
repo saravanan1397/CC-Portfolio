@@ -5869,11 +5869,12 @@ function parseCardStatementItems(items) {
     const direction = amountMatch[2].toLocaleUpperCase();
     const amount = Number(amountMatch[1].replace(/,/g, ""));
     const mandatoryExclusion = getStatementTransactionExclusion(description, direction);
+    const isPaymentReceived = isCardPaymentReceived(description, direction);
 
     transactions.push({
       date: transactionDate,
       description,
-      bankCategory,
+      bankCategory: isPaymentReceived ? "Payment Received" : bankCategory,
       amount,
       direction,
       include: !mandatoryExclusion,
@@ -5921,10 +5922,11 @@ function parseFlexibleStatementLines(lines) {
     const creditDescription = /payment|credit|refund|cashback|reversal|received|adjustment|reward redemption|transaction conversion into emi/i.test(description);
     const direction = explicitDirection || (creditDescription ? "CR" : "DR");
     const mandatoryExclusion = getStatementTransactionExclusion(description, direction);
+    const isPaymentReceived = isCardPaymentReceived(description, direction);
     transactions.push({
       date: transactionDate,
       description,
-      bankCategory: inferStatementBankCategory(description),
+      bankCategory: isPaymentReceived ? "Payment Received" : inferStatementBankCategory(description),
       amount,
       direction,
       include: !mandatoryExclusion,
@@ -6071,12 +6073,24 @@ function calculateStatementRewardPoints(transactions, rawEarningRules) {
 }
 
 function getStatementTransactionExclusion(description, direction) {
-  if (direction === "CR") return "Cr credit or reversal";
+  if (direction === "CR") return isCardPaymentReceived(description, direction)
+    ? "Card payment received"
+    : "Cr credit or reversal";
   if (/\b(?:GST|IGST|CGST|SGST)\b|GOODS\s*&?\s*SERVICES\s*TAX/i.test(description)) return "GST";
   if (/\bEMI\s*-?\s*(?:PRINCIPAL|PRIN|INTEREST|INT)\b/i.test(description)) return "EMI Principal/Interest";
   if (/\b(?:PROCESSING\s+FEE|EMI\s+FEE)\b/i.test(description)) return "Processing Fee";
   if (/\b(?:PRINCIPAL\s+DEBIT\s+ADJUSTMENT|TRANSACTION\s+CONVERSION\s+INTO\s+EMI|EMI\s+CONV)\b/i.test(description)) return "EMI adjustment/conversion";
   return "";
+}
+
+function isCardPaymentReceived(description, direction) {
+  if (String(direction || "").toUpperCase() !== "CR") return false;
+  const text = String(description || "");
+  return /\bPAYMENT\s+RECEIVED\b/i.test(text)
+    || /\bBBPS\b.*\bPAYMENT\b/i.test(text)
+    || /\bPAYMENT\b.*\bBBPS\b/i.test(text)
+    || /\bBILLDESK\b.*\b(?:CC\s+)?PAYMENT\b/i.test(text)
+    || /\b(?:CC|CREDIT\s+CARD)\s+PAYMENT\b/i.test(text);
 }
 
 function parseStatementDate(value) {
@@ -6159,16 +6173,19 @@ function parseStatementPeriod(items) {
 function parseStatementFinancialSummary(items) {
   const fullText = items.map((item) => item.text || "").join(" ").replace(/\s+/g, " ");
   const money = (value) => Number(String(value || "").replace(/[,₹C`]/g, "").trim()) || 0;
+  const isHdfcSummary = /PREVIOUS STATEMENT DUES/i.test(fullText)
+    && /PURCHASES\s*\/\s*DEBIT/i.test(fullText)
+    && /TOTAL AMOUNT DUE/i.test(fullText);
   const result = { officialPurchaseTotal: null, totalAmountDue: null, rawDebitTotal: null, paymentsCreditsTotal: null, previousBalance: null, creditsTotal: null, cashAdvance: null, otherDebits: null, financeCharges: null, source: "" };
   const due = fullText.match(/Total Amount Due\s*(?:=|:)\s*[₹Cr`r]?\s*([\d,]+\.\d{2})/i);
   if (due) result.totalAmountDue = money(due[1]);
-  const federal = fullText.match(/Payments\s*\/\s*Credits\s+([\d,]+\.\d{2}).*?Purchases\s*&\s*Charges\s+([\d,]+\.\d{2})/i);
+  const federal = isHdfcSummary ? null : fullText.match(/Payments\s*\/\s*Credits\s+([\d,]+\.\d{2}).*?Purchases\s*&\s*Charges\s+([\d,]+\.\d{2})/i);
   if (federal) {
     result.paymentsCreditsTotal = money(federal[1]);
     result.officialPurchaseTotal = money(federal[2]);
     result.source = "issuer-account-summary";
   }
-  if (!federal) {
+  if (!federal && !isHdfcSummary) {
     const federalBlock = fullText.match(/Payments\s*\/\s*Credits[\s\S]{0,700}/i)?.[0] || "";
     const federalValues = (federalBlock.match(/[\d,]+\.\d{2}/g) || []).map(money);
     if (federalValues.length >= 2) {
@@ -6362,6 +6379,17 @@ async function parseStatementFromTrainingModal() {
   }
 }
 
+function isHdfcMarriottStatement(cardName) {
+  return /hdfc/i.test(String(cardName || "")) && /marriott/i.test(String(cardName || ""));
+}
+
+function calculateSelectedStatementDebitTotal(transactions = statementParseSession?.transactions || []) {
+  const total = transactions
+    .filter((transaction) => transaction.include && transaction.direction === "DR")
+    .reduce((sum, transaction) => sum + (Number(transaction.amount) || 0), 0);
+  return Math.round(total * 100) / 100;
+}
+
 function renderStatementParsePreview() {
   const preview = document.getElementById("statementParsePreview");
   if (!preview || !statementParseSession) return;
@@ -6392,7 +6420,6 @@ function renderStatementParsePreview() {
     const include = document.createElement("input");
     include.type = "checkbox";
     include.checked = transaction.include;
-    include.disabled = Boolean(transaction.exclusionReason);
     include.setAttribute("aria-label", `Include statement transaction ${index + 1} in point review`);
     include.addEventListener("change", () => {
       statementParseSession.focusTransactionIndex = index;
@@ -6423,9 +6450,8 @@ function renderStatementParsePreview() {
       ruleSelect.add(new Option(`${rule.match} (${rule.multiplier}×)`, rule.id));
     });
     ruleSelect.value = transaction.earningRuleId || "base";
-    // Keep the rule selector available as a manual backup even when the
-    // parser marked the transaction ineligible. The include checkbox remains
-    // disabled for hard exclusions and still controls whether points count.
+    // Keep the rule selector and Include checkbox available for review even
+    // when the parser marks a transaction as excluded from point earning.
     ruleSelect.disabled = false;
     ruleSelect.addEventListener("change", () => {
       statementParseSession.focusTransactionIndex = index;
@@ -6476,7 +6502,7 @@ function renderStatementParsePreview() {
   const rawDebitText = financialSummary?.rawDebitTotal
     ? `Raw Dr total: ${formatMoney(financialSummary.rawDebitTotal)}; includes payments, fees, GST, EMI, and adjustments and is not used as spend.`
     : "";
-  const summaryFields = [
+  const allSummaryFields = [
     ["Previous Balance", financialSummary.previousBalance, "previousBalance"],
     ["Payments", financialSummary.paymentsCreditsTotal, "paymentsCreditsTotal"],
     ["Credits", financialSummary.creditsTotal, "creditsTotal"],
@@ -6485,8 +6511,14 @@ function renderStatementParsePreview() {
     ["Other Debits", financialSummary.otherDebits, "otherDebits"],
     ["Total Due", financialSummary.totalAmountDue, "totalAmountDue"],
   ].filter(([, value]) => value !== null && value !== undefined);
+  const isMarriottStatement = isHdfcMarriottStatement(statementParseSession.cardName);
+  const summaryFields = isMarriottStatement
+    ? allSummaryFields.filter(([, , key]) => key === "officialPurchaseTotal")
+    : allSummaryFields;
   if (!statementParseSession.selectedStatementAmountField) {
-    statementParseSession.selectedStatementAmountField = /IDFC|HDFC/i.test(statementParseSession.cardName) ? "totalAmountDue" : "officialPurchaseTotal";
+    statementParseSession.selectedStatementAmountField = isMarriottStatement
+      ? "officialPurchaseTotal"
+      : /IDFC/i.test(statementParseSession.cardName) ? "totalAmountDue" : "officialPurchaseTotal";
   }
   summary.innerHTML = `<strong>Choose the statement amount</strong><div class="statement-amount-options"></div><div class="statement-selected-amount"></div>`;
   const amountOptions = summary.querySelector(".statement-amount-options");
@@ -6511,7 +6543,23 @@ function renderStatementParsePreview() {
   const selectedAmount = summaryFields.find(([, , key]) => key === statementParseSession.selectedStatementAmountField)?.[1];
   statementParseSession.selectedStatementAmount = selectedAmount ?? null;
   const selectedText = summary.querySelector(".statement-selected-amount");
-  selectedText.textContent = `Selected: ${formatMoney(selectedAmount || 0)} · ${statementParseSession.cardName}${statementPeriod ? ` · ${statementPeriod}` : ""}`;
+  selectedText.replaceChildren();
+  const hiddenSelectedAmount = document.createElement("span");
+  hiddenSelectedAmount.className = "statement-selected-amount-value";
+  hiddenSelectedAmount.textContent = selectedAmount === null || selectedAmount === undefined
+    ? "Statement amount not detected"
+    : `Selected: ${formatMoney(selectedAmount)}`;
+  const selectedContext = document.createElement("span");
+  selectedContext.className = "statement-selected-context";
+  selectedContext.textContent = `${statementParseSession.cardName}${statementPeriod ? ` · ${statementPeriod}` : ""}`;
+  selectedText.append(hiddenSelectedAmount, selectedContext);
+  const selectedTransactionsAmount = calculateSelectedStatementDebitTotal(transactions);
+  const selectedTransactionsAmountLabel = document.createElement("div");
+  selectedTransactionsAmountLabel.className = "statement-selected-record-amount";
+  selectedTransactionsAmountLabel.setAttribute("role", "status");
+  selectedTransactionsAmountLabel.setAttribute("aria-live", "polite");
+  selectedTransactionsAmountLabel.textContent = `Selected Statement amount - ${formatMoney(selectedTransactionsAmount)}`;
+  summary.append(selectedTransactionsAmountLabel);
 
   const note = document.createElement("p");
   note.className = "statement-parser-note";
@@ -6577,6 +6625,7 @@ function renderStatementParsePreview() {
   saveAmountButton.type = "button";
   saveAmountButton.className = "primary-button statement-save-amount-button";
   saveAmountButton.textContent = "Save statement amount";
+  saveAmountButton.disabled = selectedTransactionsAmount <= 0;
   saveAmountButton.addEventListener("click", () => {
     saveSelectedStatementAmount().catch((error) => showToast(error.message || "Could not save the statement amount."));
   });
@@ -6617,8 +6666,12 @@ function updateStatementPointsApplyButton() {
 
 async function saveSelectedStatementAmount() {
   if (!statementParseSession) throw new Error("Parse a statement first.");
-  const amount = Number(statementParseSession.selectedStatementAmount);
-  if (!Number.isFinite(amount) || amount < 0) throw new Error("Select a valid statement amount first.");
+  if (isHdfcMarriottStatement(statementParseSession.cardName)
+    && statementParseSession.selectedStatementAmountField !== "officialPurchaseTotal") {
+    throw new Error("For HDFC Marriott Bonvoy, the statement amount must be Purchases/Debit for the current billing cycle.");
+  }
+  const amount = calculateSelectedStatementDebitTotal();
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("Select valid debit transactions first.");
   const importId = createStatementImportId(statementParseSession.cardId, statementParseSession);
   const periodDates = [...String(statementParseSession.statementPeriod || "").matchAll(/(20\d{2}-\d{2}-\d{2})/g)].map((match) => match[1]);
   state.statementRecords = [
@@ -6629,7 +6682,7 @@ async function saveSelectedStatementAmount() {
       period: statementParseSession.statementPeriod || "",
       month: periodDates.at(-1)?.slice(0, 7) || new Date().toISOString().slice(0, 7),
       amount,
-      source: statementParseSession.financialSummary?.source || "issuer summary",
+      source: "selected statement transactions",
     },
   ];
   await saveState();
@@ -6697,16 +6750,9 @@ async function applyReviewedStatementPoints() {
       importedAt: new Date().toISOString(),
     },
   ];
-  const financialSummary = statementParseSession.financialSummary || {};
   const periodDates = [...String(statementParseSession.statementPeriod || "").matchAll(/(20\d{2}-\d{2}-\d{2})/g)].map((match) => match[1]);
-  const statementAmount = statementParseSession.selectedStatementAmount !== null && statementParseSession.selectedStatementAmount !== undefined
-    ? statementParseSession.selectedStatementAmount
-    : financialSummary.officialPurchaseTotal !== null && financialSummary.officialPurchaseTotal !== undefined
-    ? financialSummary.officialPurchaseTotal
-    : /IDFC|HDFC/i.test(statementParseSession.cardName)
-      ? financialSummary.totalAmountDue
-      : null;
-  if (statementAmount !== null && statementAmount !== undefined) {
+  const statementAmount = calculateSelectedStatementDebitTotal();
+  if (Number.isFinite(statementAmount) && statementAmount >= 0) {
     state.statementRecords = [
       ...(state.statementRecords || []).filter((record) => record.id !== importId),
       {
@@ -6715,7 +6761,7 @@ async function applyReviewedStatementPoints() {
         period: statementParseSession.statementPeriod || "",
         month: periodDates.at(-1)?.slice(0, 7) || new Date().toISOString().slice(0, 7),
         amount: statementAmount,
-        source: /IDFC/i.test(statementParseSession.cardName) ? "total amount due" : financialSummary.source || "issuer summary",
+        source: "selected statement transactions",
       },
     ];
   }
@@ -13637,12 +13683,11 @@ function renderInvestmentsWidget() {
   if (els.investmentJewelleryQuantity) els.investmentJewelleryQuantity.textContent = `${jewelleryQuantity.toLocaleString("en-IN", { maximumFractionDigits: 3 })} g`;
   if (els.investmentGoldCost) {
     els.investmentGoldCost.textContent = formatMoney(goldCost);
-    els.investmentGoldCost.classList.toggle("investment-value-loss", netGoldProfitLoss < 0);
-    els.investmentGoldCost.classList.toggle("investment-value-positive", netGoldProfitLoss > 0);
   }
   if (els.investmentGoldProfitLoss) {
-    els.investmentGoldProfitLoss.textContent = `P/L: ${formatMoney(netGoldProfitLoss)}`;
-    els.investmentGoldProfitLoss.className = netGoldProfitLoss < 0 ? "investment-pl loss" : "investment-pl profit";
+    const profitLossClass = netGoldProfitLoss < 0 ? "loss" : "profit";
+    els.investmentGoldProfitLoss.innerHTML = `<span class="investment-pl-label">P/L:</span> <strong class="investment-pl-value ${profitLossClass}">${escapeHtml(formatMoney(netGoldProfitLoss))}</strong>`;
+    els.investmentGoldProfitLoss.className = "investment-pl";
   }
   const updateRateDisplay = (element, changeElement, purity) => {
     if (!element) return;
@@ -13677,8 +13722,10 @@ function renderInvestmentsWidget() {
     const dateLabel = dateValue ? `Purchase date: ${formatInvestmentCreditDate(dateValue)}` : "Purchase date not entered";
     const pricePerGramLabel = entry.pricePerGram > 0 ? `Price/gram: ${formatMoney(entry.pricePerGram)}${entry.purity ? ` · ${escapeHtml(entry.purity)}` : ""}` : "Price/gram not entered";
     const pl = entryProfitLoss(entry);
-    const plLabel = pl === null ? "P/L unavailable" : `P/L: ${formatMoney(pl)}`;
-    return `<article class="investment-record"><div><strong>${escapeHtml(entry.goldType)} · ${escapeHtml(String(entry.quantity))} g</strong><span>${escapeHtml(dateLabel)}</span><span>${escapeHtml(entry.vendor || "Vendor not entered")}</span>${entry.notes ? `<small>${escapeHtml(entry.notes)}</small>` : ""}<span>${escapeHtml(pricePerGramLabel)}</span></div><div class="investment-record-value"><b>${escapeHtml(formatMoney(entry.cost))}</b><small class="investment-pl ${pl !== null && pl < 0 ? "loss" : "profit"}">${escapeHtml(plLabel)}</small></div>${actions(entry)}</article>`;
+    const plLabel = pl === null
+      ? "P/L unavailable"
+      : `<span class="investment-pl-label">P/L:</span> <strong class="investment-pl-value ${pl < 0 ? "loss" : "profit"}">${escapeHtml(formatMoney(pl))}</strong>`;
+    return `<article class="investment-record"><div><strong>${escapeHtml(entry.goldType)} · ${escapeHtml(String(entry.quantity))} g</strong><span>${escapeHtml(dateLabel)}</span><span>${escapeHtml(entry.vendor || "Vendor not entered")}</span>${entry.notes ? `<small>${escapeHtml(entry.notes)}</small>` : ""}<span>${escapeHtml(pricePerGramLabel)}</span></div><div class="investment-record-value"><b>${escapeHtml(formatMoney(entry.cost))}</b><small class="investment-pl">${plLabel}</small></div>${actions(entry)}</article>`;
   }).join("") : `<p class="investment-empty">No gold purchases recorded.</p>`;
   if (!investmentGoldAllExpanded && gold.length > visibleGold.length) {
     renderLoadMoreIn(els.investmentGoldList, gold.length - visibleGold.length, () => {
