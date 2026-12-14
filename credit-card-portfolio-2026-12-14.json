@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-14T14:01:23.823Z",
+  "exportedAt": "2026-12-14T16:22:19.123Z",
   "currency": "INR",
   "cards": [
     {
@@ -83,7 +83,8 @@
           "valueType": "cash",
           "label": "Earned Points Redeemed",
           "amount": 0,
-          "pointsAmount": 4816
+          "pointsAmount": 4816,
+          "addedAt": ""
         },
         {
           "id": "lounge-37e991e3-d9a3-4187-afc8-f96e2273df0f-Domestic",
@@ -182,6 +183,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 4501,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 37101
         },
         {
@@ -190,7 +193,8 @@
           "valueType": "cash",
           "label": "Earned Points Redeemed",
           "amount": 1801.65,
-          "pointsAmount": 32600
+          "pointsAmount": 32600,
+          "addedAt": ""
         }
       ]
     },
@@ -247,6 +251,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 101762,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 101762
         }
       ]
@@ -280,7 +286,8 @@
           "valueType": "cash",
           "label": "Points Redeemed",
           "amount": 3500,
-          "pointsAmount": 17500
+          "pointsAmount": 17500,
+          "addedAt": ""
         }
       ]
     },
@@ -351,6 +358,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 12588,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 12588
         },
         {
@@ -420,6 +429,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 194,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 1044
         },
         {
@@ -428,7 +439,8 @@
           "valueType": "cash",
           "label": "Points Redeemed",
           "amount": 0,
-          "pointsAmount": 850
+          "pointsAmount": 850,
+          "addedAt": ""
         }
       ]
     },
@@ -476,6 +488,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 715,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 715
         }
       ]
@@ -509,6 +523,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 1889,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 1889
         }
       ]
@@ -560,6 +576,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 2738,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 13843
         },
         {
@@ -568,7 +586,8 @@
           "valueType": "cash",
           "label": "Points Redeemed",
           "amount": 2776.25,
-          "pointsAmount": 11105
+          "pointsAmount": 11105,
+          "addedAt": ""
         }
       ]
     },
@@ -820,6 +839,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 7541,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 51344
         },
         {
@@ -828,7 +849,8 @@
           "valueType": "cash",
           "label": "Points Redeemed",
           "amount": 43803,
-          "pointsAmount": 43803
+          "pointsAmount": 43803,
+          "addedAt": ""
         },
         {
           "id": "lounge-74e4ca1a-700a-4df8-b740-ab55dbc19454-Domestic",
@@ -875,7 +897,8 @@
           "valueType": "cash",
           "label": "Points Redeemed",
           "amount": 2425,
-          "pointsAmount": 9700
+          "pointsAmount": 9700,
+          "addedAt": ""
         }
       ]
     },
@@ -908,7 +931,8 @@
           "valueType": "cash",
           "label": "Points Redeemed",
           "amount": 124.5,
-          "pointsAmount": 498
+          "pointsAmount": 498,
+          "addedAt": ""
         }
       ]
     },
@@ -1008,7 +1032,8 @@
           "valueType": "cash",
           "label": "Points Redeemed",
           "amount": 500,
-          "pointsAmount": 1528
+          "pointsAmount": 1528,
+          "addedAt": ""
         },
         {
           "id": "lounge-876dfe31-e68c-4e19-9686-9f9f965cee87-International",
@@ -1103,6 +1128,8 @@
           "valueType": "points",
           "label": "Unredeemed Points",
           "amount": 9109,
+          "pointsAmount": 0,
+          "addedAt": "",
           "originalPoints": 9109
         }
       ]
@@ -1755,7 +1782,7 @@
       "financialYear": "FY 25-26",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2025-10-17",
       "createdAt": "2026-05-28T06:41:13.953Z"
     },
     {
@@ -1766,7 +1793,7 @@
       "financialYear": "FY 25-26",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2025-10-18",
       "createdAt": "2026-05-28T06:41:21.995Z"
     },
     {
@@ -1821,7 +1848,7 @@
       "financialYear": "FY 25-26",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2025-11-19",
       "createdAt": "2026-05-28T06:42:08.973Z"
     },
     {
@@ -1843,7 +1870,7 @@
       "financialYear": "FY 25-26",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2025-11-26",
       "createdAt": "2026-05-28T06:42:30.215Z"
     },
     {
@@ -1854,7 +1881,7 @@
       "financialYear": "FY 25-26",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2025-11-29",
       "createdAt": "2026-05-28T06:42:38.842Z"
     },
     {
@@ -1876,7 +1903,7 @@
       "financialYear": "FY 25-26",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2025-12-07",
       "createdAt": "2026-05-28T06:43:01.268Z"
     },
     {
@@ -1898,7 +1925,7 @@
       "financialYear": "FY 25-26",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2025-12-28",
       "createdAt": "2026-05-28T06:43:23.596Z"
     },
     {
@@ -1909,7 +1936,7 @@
       "financialYear": "FY 25-26",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2026-01-01",
       "createdAt": "2026-05-28T06:43:32.951Z"
     },
     {
@@ -2085,7 +2112,7 @@
       "financialYear": "FY 26-27",
       "category": "business",
       "spentFor": "",
-      "date": "2026-05-28",
+      "date": "2026-04-11",
       "createdAt": "2026-05-28T06:46:34.745Z"
     },
     {
@@ -2327,18 +2354,18 @@
       "financialYear": "FY 25-26",
       "category": "personal",
       "spentFor": "Vijay Anand",
-      "date": "2026-05-31",
+      "date": "2025-11-15",
       "createdAt": "2026-05-31T18:17:53.851Z"
     },
     {
       "id": "aee6a917-a8a5-48ec-b2c9-b9eb66309324",
       "cardId": "422598b3-e93d-4526-ae25-c8a68f38622e",
       "amount": 21900,
-      "type": "F",
+      "type": "E",
       "financialYear": "FY 25-26",
       "category": "personal",
       "spentFor": "Vijay Anand",
-      "date": "2026-05-31",
+      "date": "2026-01-22",
       "createdAt": "2026-05-31T18:18:14.559Z"
     },
     {
@@ -8119,6 +8146,104 @@
   ],
   "activityLog": [
     {
+      "id": "e38400ce-1764-4b19-b555-16d4a9e37b4c",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 36,875.77 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:19:57.545Z"
+    },
+    {
+      "id": "6ea2306d-c2d4-495f-876b-b99830913f67",
+      "widget": "swipes",
+      "action": "deleted",
+      "message": "Deleted INR 29,425.82 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:19:27.736Z"
+    },
+    {
+      "id": "820c52da-8563-4ab0-b393-e24dc356c67f",
+      "widget": "swipes",
+      "action": "added",
+      "message": "Added INR 29,425.82 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:17:18.279Z"
+    },
+    {
+      "id": "c077cf4d-0c64-47c1-af6b-3517e62ca63c",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 21,900 personal swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:11:52.082Z"
+    },
+    {
+      "id": "bd1be1f1-1dbc-4806-a8f0-62fc1743c3c4",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 21,900 personal swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:11:04.461Z"
+    },
+    {
+      "id": "ebb30ffb-94ca-4989-96ef-8ad75b2aacb6",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 33,175.01 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:07:10.785Z"
+    },
+    {
+      "id": "a19b6791-4ba6-4a0b-9868-98a467de0255",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 31,175.01 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:06:32.340Z"
+    },
+    {
+      "id": "bc9eef71-ee7d-4e98-b109-1aca334c4d63",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 26,494.3 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:05:29.294Z"
+    },
+    {
+      "id": "df648e60-f8a1-4f73-bf78-4f2862898e35",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 17,116.82 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:05:03.357Z"
+    },
+    {
+      "id": "7b266001-4770-420e-a892-f90a0843e95a",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 49,921.16 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:04:31.000Z"
+    },
+    {
+      "id": "df459db0-31cb-4ab2-8e40-6301350d1cd4",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 41,589.74 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:03:37.849Z"
+    },
+    {
+      "id": "47b4206c-7dd8-4245-b8d8-177551e8d4c6",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 13,900 personal swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:02:52.530Z"
+    },
+    {
+      "id": "6332df40-f707-42d0-9d2f-480b4e29566e",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 20,590.5 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T15:01:21.878Z"
+    },
+    {
+      "id": "4b50baac-de20-46b0-b082-abaee6fd3709",
+      "widget": "swipes",
+      "action": "updated",
+      "message": "Updated INR 26,394.29 business swipe on Axis Bank | Atlas.",
+      "createdAt": "2026-12-14T14:59:19.252Z"
+    },
+    {
       "id": "46a211d8-1d25-4153-b13e-3b7932655aa8",
       "widget": "ppr",
       "action": "updated",
@@ -11519,104 +11644,6 @@
       "action": "added",
       "message": "Added stock company IDFCFIRSTB.",
       "createdAt": "2026-10-16T17:04:17.432Z"
-    },
-    {
-      "id": "cfd608c4-e807-44b1-bc13-d1745d9ff152",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company HCLTECH.",
-      "createdAt": "2026-10-16T17:03:31.945Z"
-    },
-    {
-      "id": "f67b44ed-fb9f-4b6f-98a0-db0ccf3fd35e",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company Federal Bank.",
-      "createdAt": "2026-10-16T17:03:22.980Z"
-    },
-    {
-      "id": "b70efef7-f20a-49ff-af3e-2a18edc1f3a3",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company EXIDEIND.",
-      "createdAt": "2026-10-16T17:03:09.845Z"
-    },
-    {
-      "id": "9d426af0-5518-4454-9bbd-4ca692590089",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company DRREDDY.",
-      "createdAt": "2026-10-16T17:03:02.493Z"
-    },
-    {
-      "id": "5cc66258-0534-4304-8f31-a3113f8a125e",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company Bharati Airtel.",
-      "createdAt": "2026-10-16T17:02:52.845Z"
-    },
-    {
-      "id": "5b04d8ea-0092-4b9a-a696-cc8d79366ddd",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company Amararaja.",
-      "createdAt": "2026-10-16T17:02:39.471Z"
-    },
-    {
-      "id": "65d6ac2b-24ce-4944-b3d9-886aa1468740",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company PG-INVIT.",
-      "createdAt": "2026-10-16T17:02:20.446Z"
-    },
-    {
-      "id": "fcee7894-66c0-452a-b974-b8d7d16fa66e",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company South Indian Bank.",
-      "createdAt": "2026-10-16T17:02:12.097Z"
-    },
-    {
-      "id": "217209a9-2806-438e-9c15-44b9efaf00fd",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company ITC.",
-      "createdAt": "2026-10-16T17:02:03.478Z"
-    },
-    {
-      "id": "47367999-4036-4f72-8146-ca138f54a4df",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added stock company Infosys.",
-      "createdAt": "2026-10-16T17:01:47.264Z"
-    },
-    {
-      "id": "d59c7d92-ab1a-4b12-98d1-31fb56fb4304",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added dividend for 8.12% REC TF 27-Mar-27: INR 299.22.",
-      "createdAt": "2026-10-16T13:22:07.466Z"
-    },
-    {
-      "id": "f2f047c1-3797-47bb-95c5-44f10d3d51cb",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added dividend for 8.12% REC TF 27-Mar-27: INR 406.",
-      "createdAt": "2026-10-16T13:21:42.636Z"
-    },
-    {
-      "id": "05b4e75b-b0cb-4163-a3b7-9ebf50b25b52",
-      "widget": "investments",
-      "action": "added",
-      "message": "Added dividend for 8.12% REC TF 27-Mar-27: INR 406.",
-      "createdAt": "2026-10-16T13:21:24.029Z"
-    },
-    {
-      "id": "044d9c89-8b1c-4dd3-8e80-7203e7bf1894",
-      "widget": "investments",
-      "action": "updated",
-      "message": "Updated dividend for 8.12% REC TF 27-Mar-27: INR 406.",
-      "createdAt": "2026-10-16T13:21:05.385Z"
     }
   ],
   "aiTrainer": {
