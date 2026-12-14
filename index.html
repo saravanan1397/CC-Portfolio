@@ -12,6 +12,7 @@
     <meta http-equiv="Expires" content="0" />
     <meta name="theme-color" content="#080d14" />
     <link rel="stylesheet" href="styles.css?v=20261214-statement-table-wrap-v1" />
+    <link rel="stylesheet" href="expense-tracker.css" />
     <title>Credit Card Portfolio P/L</title>
     <style>
       /* Remove cursor overrides - let browser handle it naturally */
@@ -347,7 +348,7 @@
   window.dispatchEvent(new Event("portfoliofirebaseready"));
 </script>
 
-    <script defer src="app.js?v=20261214-axis-month-date-v1"></script>
+    <script defer src="app.js?v=20261214-expense-tracker-integration-v1"></script>
   </head>
 
 
@@ -447,6 +448,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7" /><path d="M5 7h14M12 4v6" /></svg>
             <span>Investments</span>
           </button>
+          <button type="button" class="widget-v2-nav-item" data-dashboard-nav="expenses">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h3" /><circle cx="16.5" cy="15.5" r="2.5" /></svg>
+            <span>Expense tracker</span>
+          </button>
           <button type="button" class="widget-v2-nav-item" data-dashboard-nav="lounge">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13h14v6H5zM7 13V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5M3 19h18" /></svg>
             <span>Lounge benefits</span>
@@ -518,6 +523,10 @@
               <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="investments">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7" /><path d="M5 7h14M12 4v6" /></svg>
                 <span>Investments</span>
+              </button>
+              <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="expenses">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h3" /><circle cx="16.5" cy="15.5" r="2.5" /></svg>
+                <span>Expense tracker</span>
               </button>
               <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="lounge">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13h14v6H5zM7 13V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5M3 19h18" /></svg>
@@ -779,6 +788,23 @@
                       <div class="dashboard-v2-widget-context">Click to review statement periods</div>
                     </article>
 
+                    <article class="dashboard-v2-widget dashboard-v2-expenses-widget">
+                      <header class="dashboard-v2-widget-top">
+                        <span>Expense tracker</span>
+                        <button class="dashboard-v2-open-widget" type="button" data-dashboard-nav="expenses" aria-label="Open expense tracker" title="Open expense tracker">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                        </button>
+                      </header>
+                      <h4>Monthly spending by category</h4>
+                      <div class="dashboard-v2-primary-value" id="dashboardExpensesValue">₹0.00</div>
+                      <div class="dashboard-v2-detail-list">
+                        <div><span>Previous month</span><strong id="dashboardExpensesPrevious">₹0.00</strong></div>
+                        <div><span>Change vs previous</span><strong id="dashboardExpensesChange">—</strong></div>
+                        <div><span>Categories used</span><strong id="dashboardExpensesCategories">0</strong></div>
+                      </div>
+                      <div class="dashboard-v2-widget-context" id="dashboardExpensesHint">Saved privately in this browser</div>
+                    </article>
+
                   </div>
                 </section>
 
@@ -803,6 +829,16 @@
             </div>
   </section>
 </div>
+      </main>
+
+      <main id="expensesView" class="expenses-view" style="display:none;">
+        <section class="expenses-page">
+          <header class="expenses-page-heading">
+            <div><span class="tools-eyebrow">PRIVATE SPENDING TRACKER</span><h2>Expense tracker</h2><p>Category-wise monthly totals, comparisons, and trends. Your entries stay in this browser.</p></div>
+            <button type="button" class="ghost-button" data-dashboard-nav="dashboard">Back to dashboard</button>
+          </header>
+          <iframe id="expensesFrame" title="Monthly expense tracker" src="expense-tracker/index.html?embedded=1" loading="lazy" referrerpolicy="no-referrer"></iframe>
+        </section>
       </main>
 
       <main id="toolsView" class="tools-view" style="display:none;">

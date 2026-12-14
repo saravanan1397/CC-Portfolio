@@ -744,6 +744,13 @@ function cacheElements() {
     categoryBars: document.getElementById("categoryBars"),
     toast: document.getElementById("toast"),
     dashboardView: document.getElementById("dashboardView"),
+    expensesView: document.getElementById("expensesView"),
+    expensesFrame: document.getElementById("expensesFrame"),
+    dashboardExpensesValue: document.getElementById("dashboardExpensesValue"),
+    dashboardExpensesPrevious: document.getElementById("dashboardExpensesPrevious"),
+    dashboardExpensesChange: document.getElementById("dashboardExpensesChange"),
+    dashboardExpensesCategories: document.getElementById("dashboardExpensesCategories"),
+    dashboardExpensesHint: document.getElementById("dashboardExpensesHint"),
     toolsView: document.getElementById("toolsView"),
     portfolioView: document.getElementById("portfolioView"),
     walletView: document.getElementById("walletView"),
@@ -1528,7 +1535,16 @@ document.addEventListener("keydown", (e) => {
   });
   document.addEventListener("keydown", handleWidgetActivityKeydown);
   els.dashboardView?.addEventListener("click", handleDashboardStudioAction);
+  els.expensesView?.addEventListener("click", handleDashboardStudioAction);
   document.querySelector(".widget-v2-sidebar")?.addEventListener("click", handleDashboardStudioAction);
+  window.addEventListener("message", (event) => {
+    if (event.source !== els.expensesFrame?.contentWindow || event.data?.type !== "expenseTracker:resize") return;
+    const height = Number(event.data.height);
+    if (Number.isFinite(height)) els.expensesFrame.style.height = `${Math.max(720, Math.min(6000, height))}px`;
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === "monthly-spend-tracker:v1" && state.currentView === "dashboard") renderExpensesDashboardWidget();
+  });
   els.backFromPortfolioBtn?.addEventListener("click", () => showView("dashboard"));
   els.backFromSwipesBtn?.addEventListener("click", () => showView("dashboard"));
   els.backFromRpSpendsBtn?.addEventListener("click", () => showView("dashboard"));
@@ -4245,6 +4261,7 @@ function showView(view) {
   removeLoadMoreIn(els.intlTravelExpenseTable);
 
   if (els.dashboardView) els.dashboardView.style.display = nextView === "dashboard" ? "block" : "none";
+  if (els.expensesView) els.expensesView.style.display = nextView === "expenses" ? "block" : "none";
   if (els.toolsView) els.toolsView.style.display = nextView === "tools" ? "block" : "none";
   if (els.portfolioView) els.portfolioView.style.display = nextView === "portfolio" ? "block" : "none";
   if (els.walletView) els.walletView.style.display = nextView === "wallet" ? "block" : "none";
@@ -7797,7 +7814,7 @@ function initUiEnhancements() {
 }
 
 function getViews() {
-  return [els.dashboardView, els.toolsView, els.portfolioView, els.walletView, els.swipesView, els.rpSpendsView, els.pprView, els.statementsView, els.loungeView, els.intlTravelView, els.interestIncomeView, els.investmentsView].filter(Boolean);
+  return [els.dashboardView, els.expensesView, els.toolsView, els.portfolioView, els.walletView, els.swipesView, els.rpSpendsView, els.pprView, els.statementsView, els.loungeView, els.intlTravelView, els.interestIncomeView, els.investmentsView].filter(Boolean);
 }
 
 function handleDashboardStudioAction(event) {
@@ -7827,6 +7844,7 @@ function handleDashboardStudioAction(event) {
 function syncActiveViewClasses() {
   const viewMap = {
     dashboard: els.dashboardView,
+    expenses: els.expensesView,
     tools: els.toolsView,
     portfolio: els.portfolioView,
     wallet: els.walletView,
@@ -7864,6 +7882,7 @@ function animateActiveView(view) {
 
   const viewEl = {
     dashboard: els.dashboardView,
+    expenses: els.expensesView,
     tools: els.toolsView,
     portfolio: els.portfolioView,
     wallet: els.walletView,
@@ -7958,7 +7977,35 @@ function setWidgetValueState(element, value) {
 }
 
 function normalizeViewName(view) {
-  return ["dashboard", "tools", "portfolio", "wallet", "swipes", "rpSpends", "ppr", "statements", "lounge", "intlTravel", "interestIncome", "investments"].includes(view) ? view : "dashboard";
+  return ["dashboard", "expenses", "tools", "portfolio", "wallet", "swipes", "rpSpends", "ppr", "statements", "lounge", "intlTravel", "interestIncome", "investments"].includes(view) ? view : "dashboard";
+}
+
+function renderExpensesDashboardWidget() {
+  const targets = [els.dashboardExpensesValue, els.dashboardExpensesPrevious, els.dashboardExpensesChange, els.dashboardExpensesCategories];
+  if (!targets.some(Boolean)) return;
+  const format = (cents) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((Number(cents) || 0) / 100);
+  const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  const thisMonth = monthKey(new Date());
+  const previousDate = new Date();
+  previousDate.setDate(1);
+  previousDate.setMonth(previousDate.getMonth() - 1);
+  const previousMonth = monthKey(previousDate);
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem("monthly-spend-tracker:v1") || "null"); } catch { data = null; }
+  const entries = Array.isArray(data?.entries) ? data.entries : [];
+  const currentEntries = entries.filter((entry) => entry?.month === thisMonth && Number.isSafeInteger(entry.amountCents));
+  const previousEntries = entries.filter((entry) => entry?.month === previousMonth && Number.isSafeInteger(entry.amountCents));
+  const currentTotal = currentEntries.reduce((sum, entry) => sum + entry.amountCents, 0);
+  const previousTotal = previousEntries.reduce((sum, entry) => sum + entry.amountCents, 0);
+  const difference = currentTotal - previousTotal;
+  if (els.dashboardExpensesValue) els.dashboardExpensesValue.textContent = format(currentTotal);
+  if (els.dashboardExpensesPrevious) els.dashboardExpensesPrevious.textContent = format(previousTotal);
+  if (els.dashboardExpensesChange) {
+    els.dashboardExpensesChange.textContent = difference === 0 ? "—" : `${difference > 0 ? "↑ " : "↓ "}${format(Math.abs(difference))}`;
+    els.dashboardExpensesChange.dataset.valueState = difference > 0 ? "loss" : difference < 0 ? "profit" : "neutral";
+  }
+  if (els.dashboardExpensesCategories) els.dashboardExpensesCategories.textContent = String(new Set(currentEntries.map((entry) => entry.categoryId).filter(Boolean)).size);
+  if (els.dashboardExpensesHint) els.dashboardExpensesHint.textContent = data ? "Saved privately in this browser" : "Open to start tracking monthly spends";
 }
 
 function renderToolsSearchResults() {
@@ -7996,6 +8043,7 @@ function openPdfTool(tool) {
 }
 
 function renderDashboard() {
+  renderExpensesDashboardWidget();
   const totals = getTotals(state.cards);
   const swipeTotal = getSwipeTotal();
   const swipeCategoryTotals = getSwipeCategoryTotals();
@@ -14039,6 +14087,7 @@ function renderVisibleView(view = state.currentView, includeDropdowns = false) {
         renderInvestmentsWidget();
         break;
       case "tools":
+      case "expenses":
         break;
       case "dashboard":
       default:
@@ -18337,6 +18386,8 @@ function handlePprDetailsAction(event) {
 
 function getViewTitle(view) {
   switch (normalizeViewName(view)) {
+    case "expenses":
+      return "Expense tracker";
     case "tools":
       return "Tools";
     case "portfolio":
