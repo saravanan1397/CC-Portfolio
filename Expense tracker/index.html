@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1119" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" />
+  <meta name="description" content="A private, local-only monthly spending tracker." />
+  <title>Monthly Spend Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Monthly Spend Tracker home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>Monthly Spend Tracker</strong><small>Your spending, by category</small></span>
+      </a>
+      <div class="top-actions">
+        <label class="month-control"><span class="sr-only">Choose month</span><input id="monthPicker" type="month" /></label>
+        <button id="addSpendTop" class="button button-primary" type="button"><span aria-hidden="true">＋</span> Add spend</button>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="summary-grid" aria-label="Monthly overview">
+        <article class="summary-card"><span class="summary-icon mint" aria-hidden="true">₹</span><div><small>This month</small><strong id="thisMonthTotal">₹0.00</strong></div></article>
+        <article class="summary-card"><span class="summary-icon blue" aria-hidden="true">◷</span><div><small>Previous month</small><strong id="previousMonthTotal">₹0.00</strong></div></article>
+        <article id="changeCard" class="summary-card"><span id="changeIcon" class="summary-icon coral" aria-hidden="true">↗</span><div><small>Change vs previous</small><strong id="monthChange">—</strong><em id="changePercent">No previous spend</em></div></article>
+        <article class="summary-card"><span class="summary-icon violet" aria-hidden="true">▦</span><div><small>Categories used</small><strong id="categoriesUsed">0</strong></div></article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel category-panel">
+          <div class="panel-heading"><div><h1>Spending by category</h1><p id="categorySubtitle">Your selected month at a glance</p></div><button id="manageCategories" class="button button-secondary" type="button">Manage categories</button></div>
+          <div id="categoryChart" class="category-chart" aria-live="polite"></div>
+          <div id="emptyMonth" class="empty-state" hidden><span class="empty-icon" aria-hidden="true">＋</span><strong>No spends for this month yet</strong><span>Add an amount by category to start your monthly view.</span><button id="addFirstSpend" class="button button-primary" type="button">Add first spend</button></div>
+        </article>
+
+        <article class="panel entry-panel" id="entryPanel">
+          <div class="panel-heading"><div><h2 id="formTitle">Add monthly spend</h2><p>Enter one total for a category and month</p></div></div>
+          <form id="spendForm" novalidate>
+            <input id="editingId" type="hidden" />
+            <label class="field"><span>Category</span><select id="categorySelect" required></select></label>
+            <label class="field"><span>Amount <small>(INR)</small></span><div class="amount-input"><span aria-hidden="true">₹</span><input id="amountInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div><small class="field-hint">Decimals allowed, up to 2 places.</small></label>
+            <label class="field"><span>Month</span><input id="entryMonth" type="month" required /></label>
+            <div id="formMessage" class="form-message" role="status" aria-live="polite"></div>
+            <div class="form-actions"><button id="cancelEdit" class="button button-secondary" type="button" hidden>Cancel edit</button><button class="button button-primary save-button" type="submit"><span id="saveLabel">Save spend</span></button></div>
+            <p class="upsert-note">Saving the same category and month updates its existing amount.</p>
+          </form>
+        </article>
+      </section>
+
+      <section class="panel trend-panel">
+        <div class="panel-heading"><div><h2>Monthly trend</h2><p id="trendSubtitle">Total recorded spend over the last 6 months</p></div><div class="chart-legend"><span></span>Total spend</div></div>
+        <div id="trendChart" class="trend-chart" role="img" aria-label="Monthly total spend trend"></div>
+        <div id="trendComparison" class="comparison-note">Choose a month to see its comparison.</div>
+      </section>
+
+      <section class="panel entries-panel">
+        <div class="panel-heading"><div><h2>Monthly entries</h2><p id="entriesSubtitle">Category totals for this month</p></div><div class="entries-total"><small>Month total</small><strong id="entriesTotal">₹0.00</strong></div></div>
+        <div id="entriesList" class="entries-list"></div>
+      </section>
+    </main>
+
+    <footer class="privacy-footer"><span class="lock-icon" aria-hidden="true">▣</span><span><strong>Private by design</strong><small>Saved only in this browser · No login · No data sent to a server</small></span><div class="backup-actions"><button id="exportCsv" class="text-button" type="button">Export CSV</button><button id="backupJson" class="text-button" type="button">Backup data</button><button id="restoreJson" class="text-button" type="button">Restore</button><input id="restoreFile" type="file" accept="application/json,.json" hidden /></div></footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <dialog id="categoryDialog" class="dialog-card">
+    <form method="dialog" class="dialog-heading"><div><h2>Manage categories</h2><p>Add or remove categories from your dropdown.</p></div><button class="icon-close" value="cancel" aria-label="Close">×</button></form>
+    <form id="categoryForm" class="category-add-form"><label class="sr-only" for="newCategory">New category name</label><input id="newCategory" maxlength="32" placeholder="e.g. Groceries" required /><button class="button button-primary" type="submit">Add</button></form>
+    <ul id="categoryList" class="category-list"></ul>
+    <p class="dialog-footnote">Categories with saved amounts can’t be removed; you can keep them for history.</p>
+  </dialog>
+</body>
+</html>
