@@ -12,7 +12,7 @@
     <meta http-equiv="Expires" content="0" />
     <meta name="theme-color" content="#080d14" />
     <link rel="stylesheet" href="styles.css?v=20261214-statement-table-wrap-v1" />
-    <link rel="stylesheet" href="expense-tracker.css" />
+    <link rel="stylesheet" href="expense-tracker.css?v=20261215-widget-backgrounds-v1" />
     <title>Credit Card Portfolio P/L</title>
     <style>
       /* Remove cursor overrides - let browser handle it naturally */
@@ -432,6 +432,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" /></svg>
             <span>Redemption</span>
           </button>
+          <button type="button" class="widget-v2-nav-item" data-dashboard-nav="expenses">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h3" /><circle cx="16.5" cy="15.5" r="2.5" /></svg>
+            <span>Expense tracker</span>
+          </button>
           <button type="button" class="widget-v2-nav-item" data-dashboard-nav="ppr">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 11 3 3 5-6" /><path d="M5 4h14v16H5z" /></svg>
             <span>Partner rewards</span>
@@ -447,10 +451,6 @@
           <button type="button" class="widget-v2-nav-item" data-dashboard-nav="investments">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7" /><path d="M5 7h14M12 4v6" /></svg>
             <span>Investments</span>
-          </button>
-          <button type="button" class="widget-v2-nav-item" data-dashboard-nav="expenses">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h3" /><circle cx="16.5" cy="15.5" r="2.5" /></svg>
-            <span>Expense tracker</span>
           </button>
           <button type="button" class="widget-v2-nav-item" data-dashboard-nav="lounge">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13h14v6H5zM7 13V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5M3 19h18" /></svg>
@@ -508,6 +508,10 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" /></svg>
                 <span>Redemption</span>
               </button>
+              <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="expenses">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h3" /><circle cx="16.5" cy="15.5" r="2.5" /></svg>
+                <span>Expense tracker</span>
+              </button>
               <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="ppr">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 11 3 3 5-6" /><path d="M5 4h14v16H5z" /></svg>
                 <span>Partner rewards</span>
@@ -523,10 +527,6 @@
               <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="investments">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7" /><path d="M5 7h14M12 4v6" /></svg>
                 <span>Investments</span>
-              </button>
-              <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="expenses">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h3" /><circle cx="16.5" cy="15.5" r="2.5" /></svg>
-                <span>Expense tracker</span>
               </button>
               <button type="button" class="dashboard-v2-nav-item" data-dashboard-nav="lounge">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13h14v6H5zM7 13V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v5M3 19h18" /></svg>
@@ -637,6 +637,7 @@
                     <span>All values update from connected records.</span>
                   </div>
 
+                  <!-- Widget image rule: every new dashboard tile needs a topic-matched background image with a contrast overlay. -->
                   <div class="dashboard-v2-widget-grid">
                     <article class="dashboard-v2-widget dashboard-v2-portfolio-widget">
                       <header class="dashboard-v2-widget-top">
