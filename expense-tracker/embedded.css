@@ -1,0 +1,24 @@
+body.is-embedded {
+  min-height: 0;
+  background: transparent;
+}
+
+body.is-embedded .app-shell {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding: 16px 16px 22px;
+}
+
+body.is-embedded .topbar {
+  padding-top: 2px;
+}
+
+body.is-embedded .privacy-footer {
+  padding-bottom: 12px;
+}
+
+body.is-embedded .field-month {
+  grid-column: 1 / -1;
+}
+
