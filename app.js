@@ -2799,6 +2799,7 @@ function normalizeStatementEarningRules(rules) {
       ? rules.categories.map((rule) => ({
           id: String(rule?.id || createId()),
           match: String(rule?.match || "").trim(),
+          rateMode: rule?.rateMode === "fixed_points_per_spend" ? "fixed_points_per_spend" : "multiplier",
           multiplier: Math.max(0, toNumber(rule?.multiplier)),
           rateType: rule?.rateType === "percent_of_spend" ? "percent_of_spend" : "points_per_spend",
           ratePoints: Math.max(0, toNumber(rule?.ratePoints)),
@@ -6029,8 +6030,31 @@ function calculateStatementRewardPoints(transactions, rawEarningRules) {
     const categoryRule = accRewardsOnly
       ? earningRules.categories.find((rule) => /\bacc\s+rewards?\b/i.test(rule.match))
       : earningRules.categories.find((rule) => rule.id === transaction.earningRuleId);
-    if (accRewardsOnly && (!categoryRule || categoryRule.multiplier < 1)) {
+    if (accRewardsOnly && (!categoryRule || (categoryRule.rateMode !== "fixed_points_per_spend" && categoryRule.multiplier < 1))) {
       rows[index] = { points: null, basePoints: null, bonusPoints: null, exclusionReason: "Acc Rewards rule not configured" };
+      return;
+    }
+    if (categoryRule?.rateMode === "fixed_points_per_spend") {
+      const capPeriodKey = `${categoryRule.id}:${getStatementCapPeriodKey(transaction.date, categoryRule.capPeriod)}`;
+      const usage = ruleUsage.get(capPeriodKey) || { spend: 0, points: 0 };
+      const eligibleSpend = categoryRule.capSpend > 0
+        ? Math.min(transaction.amount, Math.max(0, categoryRule.capSpend - usage.spend))
+        : transaction.amount;
+      const fixedRatePoints = categoryRule.rateSpend > 0
+        ? Math.floor(eligibleSpend / categoryRule.rateSpend) * categoryRule.ratePoints
+        : 0;
+      const remainingPointCap = categoryRule.capPoints > 0
+        ? Math.max(0, categoryRule.capPoints - usage.points)
+        : fixedRatePoints;
+      const fixedPoints = Math.floor(Math.min(fixedRatePoints, remainingPointCap));
+      const baseRatePointsOutsideCap = calculateRatePoints(Math.max(0, transaction.amount - eligibleSpend));
+      const points = Math.floor(fixedPoints + baseRatePointsOutsideCap);
+      ruleUsage.set(capPeriodKey, {
+        spend: usage.spend + eligibleSpend,
+        points: usage.points + fixedPoints,
+      });
+      totalPoints += points;
+      rows[index] = { points, basePoints: Math.floor(basePoints), bonusPoints: 0, exclusionReason: "" };
       return;
     }
     let bonusPoints = 0;
@@ -14957,7 +14981,7 @@ async function saveCardFromForm(event)
     ? toNumber(document.getElementById("statementBaseSpend")?.value)
     : 0;
   const statementCategoryRules = draftStatementCategoryRules.filter((rule) =>
-    rule.match || rule.multiplier > 0 || rule.capSpend > 0 || rule.capPoints > 0
+    rule.match || rule.multiplier > 0 || rule.ratePoints > 0 || rule.capSpend > 0 || rule.capPoints > 0
   );
   if (statementBaseRateType === "points_per_spend" && (statementBasePoints > 0) !== (statementBaseSpend > 0)) {
     showToast("Enter both the base points and spend block, or leave both blank.");
@@ -14970,8 +14994,12 @@ async function saveCardFromForm(event)
     showToast("Set a base earning rate before adding category accelerators.");
     return;
   }
-  if (statementCategoryRules.some((rule) => !rule.match || rule.multiplier < 1)) {
-    showToast("Each category rule needs a keyword and a multiplier of at least 1.");
+  if (statementCategoryRules.some((rule) => !rule.match || (
+    rule.rateMode === "fixed_points_per_spend"
+      ? rule.ratePoints <= 0 || rule.rateSpend <= 0
+      : rule.multiplier < 1
+  ))) {
+    showToast("Each category rule needs a keyword and either a valid multiplier or fixed points-per-spend rate.");
     return;
   }
 
@@ -15191,10 +15219,25 @@ function renderStatementCategoryRuleDrafts() {
         <input type="text" data-statement-rule-field="match" value="${escapeAttribute(rule.match)}" placeholder="e.g. dining, restaurants" />
       </label>
       <label class="field">
+        <span>Rule type</span>
+        <select data-statement-rule-field="rateMode">
+          <option value="multiplier"${rule.rateMode !== "fixed_points_per_spend" ? " selected" : ""}>Multiplier</option>
+          <option value="fixed_points_per_spend"${rule.rateMode === "fixed_points_per_spend" ? " selected" : ""}>Fixed points per spend block</option>
+        </select>
+      </label>
+      <label class="field statement-rule-multiplier-field"${rule.rateMode === "fixed_points_per_spend" ? " hidden" : ""}>
         <span>Multiplier</span>
         <input type="number" min="1" step="0.000000000000001" inputmode="decimal" data-statement-rule-field="multiplier" value="${rule.multiplier || ""}" placeholder="e.g. 5" />
       </label>
-      <fieldset class="statement-rule-mode">
+      <label class="field statement-rule-fixed-field"${rule.rateMode !== "fixed_points_per_spend" ? " hidden" : ""}>
+        <span>Points in block</span>
+        <input type="number" min="0.01" step="0.01" inputmode="decimal" data-statement-rule-field="ratePoints" value="${rule.ratePoints || ""}" placeholder="e.g. 1" />
+      </label>
+      <label class="field statement-rule-fixed-field"${rule.rateMode !== "fixed_points_per_spend" ? " hidden" : ""}>
+        <span>Spend block (INR)</span>
+        <input type="number" min="0.01" step="0.01" inputmode="decimal" data-statement-rule-field="rateSpend" value="${rule.rateSpend || ""}" placeholder="e.g. 100" />
+      </label>
+      <fieldset class="statement-rule-mode"${rule.rateMode === "fixed_points_per_spend" ? " hidden" : ""}>
         <legend>Reward calculation</legend>
         <label><input type="radio" name="statement-rule-mode-${index}" value="base_plus_accelerated" data-statement-rule-field="earningMode"${(rule.earningMode || "base_plus_accelerated") === "base_plus_accelerated" ? " checked" : ""} /> Base + accelerated</label>
         <label><input type="radio" name="statement-rule-mode-${index}" value="base" data-statement-rule-field="earningMode"${rule.earningMode === "base" ? " checked" : ""} /> Base</label>
@@ -15205,7 +15248,7 @@ function renderStatementCategoryRuleDrafts() {
         <input type="number" min="0" step="0.01" data-statement-rule-field="capSpend" value="${rule.capSpend || ""}" placeholder="No cap" />
       </label>
       <label class="field">
-        <span>Bonus-point cap</span>
+        <span class="statement-rule-cap-label">${rule.rateMode === "fixed_points_per_spend" ? "Fixed-rate point cap" : "Bonus-point cap"}</span>
         <input type="number" min="0" step="1" data-statement-rule-field="capPoints" value="${rule.capPoints || ""}" placeholder="No cap" />
       </label>
       <label class="field">
@@ -15236,7 +15279,14 @@ function syncStatementCategoryRulesFromDom() {
   draftStatementCategoryRules = Array.from(container.querySelectorAll(".statement-earning-rule")).map((row) => ({
     ...draftStatementCategoryRules[Number(row.dataset.statementRuleIndex)],
     match: row.querySelector('[data-statement-rule-field="match"]')?.value.trim() || "",
+    rateMode: row.querySelector('[data-statement-rule-field="rateMode"]')?.value || "multiplier",
     multiplier: toNumber(row.querySelector('[data-statement-rule-field="multiplier"]')?.value),
+    ratePoints: row.querySelector('[data-statement-rule-field="rateMode"]')?.value === "fixed_points_per_spend"
+      ? toNumber(row.querySelector('[data-statement-rule-field="ratePoints"]')?.value)
+      : draftStatementCategoryRules[Number(row.dataset.statementRuleIndex)]?.ratePoints || 0,
+    rateSpend: row.querySelector('[data-statement-rule-field="rateMode"]')?.value === "fixed_points_per_spend"
+      ? toNumber(row.querySelector('[data-statement-rule-field="rateSpend"]')?.value)
+      : draftStatementCategoryRules[Number(row.dataset.statementRuleIndex)]?.rateSpend || 0,
     earningMode: row.querySelector('[data-statement-rule-field="earningMode"]:checked')?.value || "base_plus_accelerated",
     capSpend: toNumber(row.querySelector('[data-statement-rule-field="capSpend"]')?.value),
     capPoints: toNumber(row.querySelector('[data-statement-rule-field="capPoints"]')?.value),
@@ -15246,7 +15296,7 @@ function syncStatementCategoryRulesFromDom() {
 
 function addStatementCategoryRule() {
   syncStatementCategoryRulesFromDom();
-  draftStatementCategoryRules.push({ id: createId(), match: "", multiplier: 1, earningMode: "base_plus_accelerated", capSpend: 0, capPoints: 0, capPeriod: "statement" });
+  draftStatementCategoryRules.push({ id: createId(), match: "", rateMode: "multiplier", multiplier: 1, ratePoints: 0, rateSpend: 0, earningMode: "base_plus_accelerated", capSpend: 0, capPoints: 0, capPeriod: "statement" });
   renderStatementCategoryRuleDrafts();
 }
 
@@ -15257,7 +15307,16 @@ function updateStatementCategoryRule(event) {
   if (!input || !Number.isInteger(index) || !draftStatementCategoryRules[index]) return;
 
   const field = input.dataset.statementRuleField;
-  draftStatementCategoryRules[index][field] = ["match", "capPeriod", "earningMode"].includes(field) ? input.value : toNumber(input.value);
+  draftStatementCategoryRules[index][field] = ["match", "rateMode", "capPeriod", "earningMode"].includes(field)
+    ? input.value
+    : toNumber(input.value);
+  if (field === "rateMode") {
+    const fixedRate = input.value === "fixed_points_per_spend";
+    row.querySelector(".statement-rule-multiplier-field").hidden = fixedRate;
+    row.querySelectorAll(".statement-rule-fixed-field").forEach((fieldLabel) => { fieldLabel.hidden = !fixedRate; });
+    row.querySelector(".statement-rule-mode").hidden = fixedRate;
+    row.querySelector(".statement-rule-cap-label").textContent = fixedRate ? "Fixed-rate point cap" : "Bonus-point cap";
+  }
 }
 
 function removeStatementCategoryRule(event) {
