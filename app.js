@@ -14494,7 +14494,7 @@ function showCashPopup(mode = "gross") {
               ${escapeHtml(card.issuer || "Bank")} | ${escapeHtml(card.name)}
             </div>
             <div class="cash-benefit-popup-card-actions">
-              <span class="status-pill ${status.key}">
+              <span class="cash-benefit-popup-status ${status.key}">
                 ${escapeHtml(status.label)}
               </span>
               <button class="cash-benefit-show-btn" type="button" data-cash-benefits-card-id="${escapeAttribute(card.id)}">
