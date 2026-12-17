@@ -20428,10 +20428,42 @@ body[data-view]:not([data-view="dashboard"]) #walletView {
   gap: 4px !important;
   white-space: nowrap !important;
 }
+#investmentGoldProfitLoss .investment-pl-value.profit { color: #68e6a2 !important; }
+#investmentGoldProfitLoss .investment-pl-value.loss { color: #ff7f91 !important; }
+
+/* Use the same exit glyph as the dashboard for the shared widget header. */
+#app button#lockBtn .topbar-logout-icon {
+  display: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 /* Unredeemed partner ledger: override the desktop column grid on phones so
    values and action controls get the full card width instead of being clipped. */
 @media (max-width: 900px) {
+  body[data-view]:not([data-view="dashboard"]) #app#app#app .topbar-actions > #lockBtn {
+    border-radius: 50% !important;
+  }
+  body[data-view]:not([data-view="dashboard"]) #app#app#app .topbar-actions > #lockBtn::before {
+    content: none !important;
+    display: none !important;
+  }
+  body[data-view]:not([data-view="dashboard"]) #app#app#app .topbar-actions > #lockBtn {
+    font-size: 0 !important;
+  }
+  body[data-view]:not([data-view="dashboard"]) #app#app#app .topbar-actions > #lockBtn .topbar-logout-icon {
+    display: block !important;
+    width: 17px;
+    height: 17px;
+  }
+  body[data-view]:not([data-view="dashboard"]) #app#app#app .topbar-actions > #lockBtn span {
+    display: none !important;
+  }
   #pprView .ppr-summary-tables-grid {
     grid-template-columns: minmax(0,1fr) !important;
     width: 100% !important;

@@ -7969,7 +7969,9 @@ function updateAppBackButton() {
   const button = document.getElementById("lockBtn");
   if (!button) return;
 
-  button.textContent = "Logout";
+  const label = button.querySelector("span");
+  if (label) label.textContent = "Logout";
+  else button.textContent = "Logout";
   button.title = "Logout";
   button.setAttribute("aria-label", button.title);
   button.style.display = "flex";
@@ -13761,7 +13763,8 @@ function renderInvestmentsWidget() {
   }
   if (els.investmentGoldProfitLoss) {
     const profitLossClass = netGoldProfitLoss < 0 ? "loss" : "profit";
-    els.investmentGoldProfitLoss.innerHTML = `<span class="investment-pl-label">P/L:</span> <strong class="investment-pl-value ${profitLossClass}">${escapeHtml(formatMoney(netGoldProfitLoss))}</strong>`;
+    const profitLossColor = netGoldProfitLoss < 0 ? "#ff7f91" : "#68e6a2";
+    els.investmentGoldProfitLoss.innerHTML = `<span class="investment-pl-label">P/L:</span> <strong class="investment-pl-value ${profitLossClass}" style="color:${profitLossColor} !important">${escapeHtml(formatMoney(netGoldProfitLoss))}</strong>`;
     els.investmentGoldProfitLoss.className = "investment-pl";
   }
   const updateRateDisplay = (element, changeElement, purity) => {
