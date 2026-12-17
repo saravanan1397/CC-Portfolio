@@ -12214,7 +12214,16 @@ function renderRpSpends() {
     }
   });
 
-  const sortedGroups = Object.values(groups).sort((a, b) => new Date(b.latestDate) - new Date(a.latestDate));
+  const isUnredeemedGroup = (group) => Boolean(
+    group.isConsolidatedUnredeemed
+    || String(group.productName || "").trim().toLowerCase() === "unredeemed"
+    || String(group.purchasedFrom || "").trim().toLowerCase() === "unredeemed"
+    || group.items?.some(isUnredeemedPointsRecord)
+  );
+  const sortedGroups = Object.values(groups).sort((a, b) => {
+    const unredeemedOrder = Number(isUnredeemedGroup(a)) - Number(isUnredeemedGroup(b));
+    return unredeemedOrder || new Date(b.latestDate) - new Date(a.latestDate);
+  });
   const filteredGroups = sortedGroups.filter((group) => {
     // The filter should show the saved Unredeemed Points record even after
     // its balance reaches zero. A zero balance is still useful history and
