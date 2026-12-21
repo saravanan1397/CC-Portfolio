@@ -298,6 +298,7 @@
   import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
+
  const firebaseConfig = {
     apiKey: "AIzaSyAeWDg6WyZQshKc1Hks_AWOVJ7I4_gWe_U",
     authDomain: "credit-card-portfolio-d04db.firebaseapp.com",
@@ -349,7 +350,7 @@
   window.dispatchEvent(new Event("portfoliofirebaseready"));
 </script>
 
-    <script defer src="app.js?v=20261214-expense-tracker-integration-v1"></script>
+    <script defer src="app.js?v=20261221-cancel-last"></script>
   </head>
 
 
@@ -916,7 +917,6 @@
                 <p class="eyebrow">Expense entry</p>
                 <h3 id="intlTravelExpenseFormTitle">Add new Trip Expense</h3>
               </div>
-              <button class="ghost-button" type="button" id="cancelIntlTravelExpenseBtn">Cancel</button>
             </div>
 
             <div class="intl-travel-form-grid">
@@ -1035,6 +1035,7 @@
             <div class="intl-travel-form-actions">
               <button class="primary-button" type="submit" id="saveIntlTravelExpenseBtn">Save expense</button>
               <button class="ghost-button" type="button" id="clearIntlTravelExpenseBtn">Clear</button>
+              <button class="ghost-button" type="button" id="cancelIntlTravelExpenseBtn">Cancel</button>
             </div>
           </form>
 
@@ -1080,7 +1081,6 @@
                   <p class="eyebrow">Trip notes</p>
                   <h3>Notes for this trip</h3>
                 </div>
-                <button class="ghost-button" type="button" id="cancelIntlTravelTripNotesBtn">Cancel</button>
               </div>
               <label class="field">
                 <span>Notes <small>(optional)</small></span>
@@ -1088,6 +1088,7 @@
               </label>
               <div class="intl-travel-form-actions">
                 <button class="primary-button" type="submit" id="saveIntlTravelTripNotesBtn">Save notes</button>
+                <button class="ghost-button" type="button" id="cancelIntlTravelTripNotesBtn">Cancel</button>
               </div>
             </form>
             <form id="intlTravelConversionForm" class="intl-travel-conversion-editor" style="display:none;" autocomplete="off">
@@ -1096,7 +1097,6 @@
                   <p class="eyebrow">Currency conversion</p>
                   <h3 id="intlTravelConversionFormTitle">Enter converted currency</h3>
                 </div>
-                <button class="ghost-button" type="button" id="cancelIntlTravelConversionBtn">Cancel</button>
               </div>
               <div class="intl-travel-conversion-grid">
                 <label class="field">
@@ -1135,6 +1135,7 @@
               </div>
               <div class="intl-travel-form-actions">
                 <button class="primary-button" type="submit" id="saveIntlTravelConversionBtn">Save conversion</button>
+                <button class="ghost-button" type="button" id="cancelIntlTravelConversionBtn">Cancel</button>
               </div>
             </form>
             <div id="intlTravelCurrencySummary" class="intl-travel-currency-summary"></div>
@@ -1479,7 +1480,7 @@
             <label class="field"><span>Points bought</span><input id="purchasedPointsCount" type="number" min="1" step="1" inputmode="numeric" placeholder="10000" /></label>
             <label class="field"><span>Amount paid</span><input id="purchasedPointsAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="5000" /></label>
           </div>
-          <div class="details-dialog-footer"><button class="ghost-button" type="button" id="cancelPurchasedPoints">Cancel</button><button class="primary-button" type="button" id="savePurchasedPoints">Save</button></div>
+          <div class="details-dialog-footer"><button class="primary-button" type="button" id="savePurchasedPoints">Save</button><button class="ghost-button" type="button" id="cancelPurchasedPoints">Cancel</button></div>
         </section>
       </div>
 
@@ -1546,9 +1547,9 @@
           <div id="pprRedemptionPreview" class="ppr-redemption-preview" style="display:none;"></div>
           
           <div style="display: flex; gap: 12px; justify-content: flex-end;">
-            <button id="pprValueModalCancelBtn" class="ghost-button" type="button" style="padding: 8px 16px;">Cancel</button>
             <button id="pprValueModalDeleteBtn" class="danger-button" type="button" style="display:none; padding:8px 16px;">Delete & Restore</button>
             <button id="pprValueModalSaveBtn" class="primary-button" type="button" style="padding: 8px 16px;">Save & Distribute</button>
+            <button id="pprValueModalCancelBtn" class="ghost-button" type="button" style="padding: 8px 16px;">Cancel</button>
           </div>
         </div>
       </div>
@@ -1580,8 +1581,8 @@
             </label>
           </div>
           <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:20px;">
-            <button id="pprManualCancelBtn" class="ghost-button" type="button" style="padding: 8px 16px;">Cancel</button>
             <button id="pprManualSaveBtn" class="primary-button" type="button" style="padding: 8px 16px;">Add points</button>
+            <button id="pprManualCancelBtn" class="ghost-button" type="button" style="padding: 8px 16px;">Cancel</button>
           </div>
         </div>
       </div>
@@ -1642,8 +1643,8 @@
           <div class="ppr-transfer-modal-actions">
             <button id="pprPartnerTransferDeleteBtn" class="danger-button" type="button" style="display:none;">Delete &amp; Restore</button>
             <span></span>
-            <button id="pprPartnerTransferCancelBtn" class="ghost-button" type="button">Cancel</button>
             <button id="pprPartnerTransferSaveBtn" class="primary-button" type="button">Save transfer</button>
+            <button id="pprPartnerTransferCancelBtn" class="ghost-button" type="button">Cancel</button>
           </div>
         </div>
       </div>
@@ -2393,7 +2394,7 @@
           <header class="details-dialog-header"><h3 id="walletPointsTitle">Edit latest points</h3><button class="icon-button subtle" type="button" id="walletPointsCloseBtn" aria-label="Close">×</button></header>
           <p id="walletPointsCardName" class="wallet-modal-card-name"></p>
           <label class="field"><span>Latest total points balance</span><input id="walletPointsInput" type="number" min="0" step="1" inputmode="numeric" /></label>
-          <div class="wallet-modal-actions"><button class="ghost-button" type="button" id="walletPointsCancelBtn">Cancel</button><button class="primary-button" type="button" id="walletPointsSaveBtn">Save</button></div>
+          <div class="wallet-modal-actions"><button class="primary-button" type="button" id="walletPointsSaveBtn">Save</button><button class="ghost-button" type="button" id="walletPointsCancelBtn">Cancel</button></div>
         </section>
       </div>
     </div>
@@ -2434,8 +2435,8 @@
         <div id="redeemPointsError" style="display:none; margin: -6px 0 16px 0; color:#fca5a5; font-size:0.9rem;"></div>
 
         <div style="display: flex; gap: 12px; justify-content: flex-end;">
-          <button id="redeemPointsCancelBtn" class="ghost-button" type="button" style="padding: 8px 16px;">Cancel</button>
           <button id="redeemPointsConfirmBtn" class="primary-button" type="button" style="padding: 8px 16px;">Redeem</button>
+          <button id="redeemPointsCancelBtn" class="ghost-button" type="button" style="padding: 8px 16px;">Cancel</button>
         </div>
       </div>
     </div>
@@ -2450,8 +2451,8 @@
           <p>Click <strong>OK</strong> to enter another payment row for the same product, or <strong>Cancel</strong> to finish and clear the form.</p>
         </div>
         <div class="details-dialog-footer" style="padding:16px; background:#0f172a; display:flex; justify-content:flex-end; gap:12px;">
-          <button type="button" id="rpConfirmCancelBtn" class="ghost-button" style="padding:8px 16px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer;">Cancel</button>
           <button type="button" id="rpConfirmOkBtn" class="primary-button" style="padding:8px 16px; background:#0f172a; color:white; border:none; border-radius:6px; cursor:pointer;">OK</button>
+          <button type="button" id="rpConfirmCancelBtn" class="ghost-button" style="padding:8px 16px; background:#334155; color:white; border:none; border-radius:6px; cursor:pointer;">Cancel</button>
         </div>
       </div>
     </div>
@@ -2540,8 +2541,8 @@
             </label>
           </div>
           <div class="details-dialog-footer" style="padding:16px; background:#0f172a; display:flex; justify-content:flex-end; gap:12px;">
-            <button type="button" id="cancelLoungeBenefitNotesBtn" class="ghost-button">Cancel</button>
             <button type="submit" id="saveLoungeBenefitNotesBtn" class="primary-button">Save Notes</button>
+            <button type="button" id="cancelLoungeBenefitNotesBtn" class="ghost-button">Cancel</button>
           </div>
         </form>
       </div>

@@ -6962,8 +6962,8 @@ function showAiPrompt(config) {
         </div>
       `,
       footerHtml: `
-        <button type="button" id="aiPromptCancelBtn" class="ghost-button">Cancel</button>
         <button type="button" id="aiPromptConfirmBtn" class="primary-button">Continue</button>
+        <button type="button" id="aiPromptCancelBtn" class="ghost-button">Cancel</button>
       `,
     });
 
@@ -7007,8 +7007,8 @@ function showAiConfirm(config) {
       subtitle: config.subtitle || "Review the interpreted values before saving.",
       bodyHtml: config.bodyHtml || "",
       footerHtml: `
-        <button type="button" id="aiConfirmCancelBtn" class="ghost-button">${escapeHtml(config.cancelLabel || "Cancel")}</button>
         <button type="button" id="aiConfirmOkBtn" class="primary-button">${escapeHtml(config.confirmLabel || "Confirm")}</button>
+        <button type="button" id="aiConfirmCancelBtn" class="ghost-button">${escapeHtml(config.cancelLabel || "Cancel")}</button>
       `,
     });
 
@@ -9792,8 +9792,8 @@ function showNeucoinsSourceCardPrompt({ selectedCardId = "" } = {}) {
         </div>
       `,
       footerHtml: `
-        <button type="button" id="neucoinsSourceCardPromptCancelBtn" class="ghost-button">Cancel</button>
         <button type="button" id="neucoinsSourceCardPromptConfirmBtn" class="primary-button">Use this card</button>
+        <button type="button" id="neucoinsSourceCardPromptCancelBtn" class="ghost-button">Cancel</button>
       `,
     });
 
@@ -10009,10 +10009,10 @@ function showPartnerProgramTransferPrompt(initial = {}) {
         </div>
       `,
       footerHtml: `
-        <button type="button" id="partnerProgramPromptCancelBtn" class="ghost-button">Cancel</button>
         <button type="button" id="partnerProgramPromptRemoveBtn" class="ghost-button">Remove points</button>
         <button type="button" id="partnerProgramPromptRedeemBtn" class="ghost-button">Redeem</button>
         <button type="button" id="partnerProgramPromptConfirmBtn" class="primary-button">Continue</button>
+        <button type="button" id="partnerProgramPromptCancelBtn" class="ghost-button">Cancel</button>
       `,
     });
 
